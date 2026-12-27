@@ -63,13 +63,24 @@ export function locateQuote(quote, segments) {
   return result(best.start, best.end, false);
 }
 
+const ONGOING = /\b(?:present|now|current(?:ly)?|today|ongoing|since)\b/i;
+const FORWARD_LOOKING = new Set(["goals", "vision", "priorities"]);
+const DATED_PAST = new Set(["education", "career", "achievements", "experiences"]);
+
+// True when the passage itself dates the fact to a year that has already ended.
+function endedBefore(text, year) {
+  if (ONGOING.test(text)) return false;
+  const years = (text.match(/\b(?:19|20)\d\d\b/g) || []).map(Number);
+  return years.length > 0 && Math.max(...years) < year;
+}
+
 const lower = (level) => (level === "high" ? "medium" : "low");
 
 /**
  * Checks a validated finding against the source text. Anything the document does not support
  * is dropped (null) or visibly downgraded, whatever confidence the model claimed.
  */
-export function groundFinding(finding, segments, { ocrPages = new Set() } = {}) {
+export function groundFinding(finding, segments, { ocrPages = new Set(), year = new Date().getFullYear() } = {}) {
   const located = locateQuote(finding.quote, segments);
   if (!located) return null;
   const source = segments.map((segment) => segment.text).join("\n");
@@ -93,15 +104,23 @@ export function groundFinding(finding, segments, { ocrPages = new Set() } = {}) 
     basis = "interpreted";
   }
 
-  // A quote that speaks of the future cannot support a completed achievement.
-  if (ASPIRATION.test(located.excerpt) && (temporal !== "aspiration" || category === "achievements")) {
-    if (category === "achievements" || ASPIRATION.test(finding.quote)) {
-      temporal = "aspiration";
-      if (category === "achievements") category = "goals";
-      flags.push("reclassified");
-    }
+  // The wording of the source decides between plans and results, not the model's label.
+  const hoped = ASPIRATION.test(located.excerpt);
+  const past = endedBefore(`${located.excerpt} ${date}`, year);
+  if (hoped && category === "achievements") {
+    category = "goals";
+    temporal = "aspiration";
+    flags.push("reclassified");
+  } else if (hoped && temporal !== "aspiration" && ASPIRATION.test(finding.quote)) {
+    temporal = "aspiration";
+    flags.push("time-adjusted");
+  } else if (!hoped && temporal === "aspiration" && !FORWARD_LOOKING.has(category)) {
+    temporal = past ? "historical" : "uncertain";
+    flags.push("time-adjusted");
+  } else if (!hoped && past && temporal === "current" && DATED_PAST.has(category)) {
+    temporal = "historical";
+    flags.push("time-adjusted");
   }
-  if (category === "achievements" && temporal === "aspiration") { category = "goals"; flags.push("reclassified"); }
 
   for (let page = located.pageStart; page <= located.pageEnd; page += 1) {
     if (ocrPages.has(page)) { flags.push("ocr"); confidence = lower(confidence); break; }

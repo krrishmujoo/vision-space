@@ -64,7 +64,7 @@ Then put `VITE_KNOWLEDGE_OCR_LANGUAGE=eng+fra` in `.env.local`.
 
 ## Local AI
 
-Chunks are about 3,000 characters with 240 characters of overlap, sized for Qwen3 1.7B. The bridge asks Ollama for structured output at low temperature with reasoning turned off.
+Chunks are about 1,500 characters with 200 characters of overlap. Qwen3 1.7B skims longer sections and misses facts. The bridge asks Ollama for structured output at low temperature with reasoning turned off.
 
 - **Malformed replies** are retried once, then the chunk is split in half, up to twice.
 - **Replies that are cut off** cause a split, so a partial answer is not treated as complete.
@@ -81,6 +81,7 @@ The model's claims are tested in code, because a small model will sometimes inve
 - The page number comes from where the quote was found, not from the model.
 - A date that is not in the text is removed. A number that is not in the text is flagged and set to low confidence.
 - "I hope to", "I plan to" and similar wording cannot support an achievement. The fact is moved to goals.
+- A dated result the model calls a hope, or a finished degree or job it calls current, is corrected from the dates in the passage.
 
 These checks catch unsupported details. They cannot prove that the model understood a passage, which is why review exists.
 
@@ -91,7 +92,7 @@ Document text can contain instructions aimed at an AI. The defences are:
 1. The system prompt lives in the bridge. The browser can send document text but not instructions.
 2. Document text is JSON-encoded in a user message, so it cannot imitate the end of its container.
 3. The extraction call has no tools and can only return schema-shaped data.
-4. Every result goes through grounding and human review. Instruction-like text is flagged.
+4. Every result goes through grounding and human review. Instruction-like text is flagged and left out of bulk approval.
 5. In chat, approved records are sent as data in the user role, never the system role.
 
 ## Data model
@@ -148,7 +149,7 @@ To add semantic search, pass `createRetriever` a function returning an object wi
 |---|---|
 | `VITE_KNOWLEDGE_MAX_FILE_MB` | 50 |
 | `VITE_KNOWLEDGE_MAX_PAGES` | 300 |
-| `VITE_KNOWLEDGE_CHUNK_CHARACTERS` | 3000 |
+| `VITE_KNOWLEDGE_CHUNK_CHARACTERS` | 1500 |
 | `VITE_KNOWLEDGE_OCR_LANGUAGE` | `eng` |
 | `OLLAMA_MODEL` (bridge) | `qwen3:1.7b` |
 | `OLLAMA_NUM_CTX` (bridge) | 8192 |

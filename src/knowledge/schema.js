@@ -2,30 +2,31 @@ import { CATEGORY_IDS, CONFIDENCE_LEVELS, TEMPORAL_IDS } from "./categories.js";
 import { cleanText, truncate } from "./text.js";
 
 // Sent to Ollama as a structured-output format. Kept flat because small models handle
-// shallow objects far more reliably than nested ones.
+// shallow objects far more reliably than nested ones. Order matters: the model writes fields in
+// this order, and quoting first makes it walk through the text instead of the category list.
 export const EXTRACTION_FORMAT = {
   type: "object",
   properties: {
-    summary: { type: "string" },
     facts: {
       type: "array",
       items: {
         type: "object",
         properties: {
-          category: { type: "string", enum: CATEGORY_IDS },
-          title: { type: "string" },
-          content: { type: "string" },
           quote: { type: "string" },
+          content: { type: "string" },
+          title: { type: "string" },
+          category: { type: "string", enum: CATEGORY_IDS },
           time: { type: "string", enum: TEMPORAL_IDS },
           basis: { type: "string", enum: ["stated", "interpreted"] },
           date: { type: "string" },
           confidence: { type: "string", enum: CONFIDENCE_LEVELS }
         },
-        required: ["category", "title", "content", "quote", "time", "basis", "date", "confidence"]
+        required: ["quote", "content", "title", "category", "time", "basis", "date", "confidence"]
       }
-    }
+    },
+    summary: { type: "string" }
   },
-  required: ["summary", "facts"]
+  required: ["facts", "summary"]
 };
 
 export const FACT_LIMITS = { title: 120, content: 700, quote: 600, date: 40, summary: 400 };

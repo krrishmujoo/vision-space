@@ -12,10 +12,10 @@ export const KNOWLEDGE_LIMITS = Object.freeze({
   maxPages: Math.floor(positiveNumber(env.VITE_KNOWLEDGE_MAX_PAGES, 300)),
   // Pages with fewer visible characters than this are treated as having no usable text layer.
   minPageCharacters: 24,
-  // ~3,000 characters is roughly 750 tokens: small enough for a 1.7B model to stay accurate.
-  chunkCharacters: Math.floor(positiveNumber(env.VITE_KNOWLEDGE_CHUNK_CHARACTERS, 3000)),
-  chunkOverlap: 240,
-  minChunkCharactersToSplit: 900,
+  // Small models skim long sections: with Qwen3 1.7B, shorter ones surface noticeably more facts.
+  chunkCharacters: Math.floor(positiveNumber(env.VITE_KNOWLEDGE_CHUNK_CHARACTERS, 1500)),
+  chunkOverlap: 200,
+  minChunkCharactersToSplit: 600,
   extractionAttempts: 2,
   maxFactsPerChunk: 24,
   ocrMaxPixels: 6_000_000,

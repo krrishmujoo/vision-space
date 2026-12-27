@@ -17,7 +17,7 @@ function MemoryRow({ memory, onSource, notify }) {
     <article className="kn-memory">
       <div>
         <h3>{memory.title}</h3>
-        <p className="kn-content">{memory.content}{memory.date && <em> ({memory.date})</em>}</p>
+        <p className="kn-content">{memory.content}{memory.date && !memory.content.includes(memory.date) && <em> ({memory.date})</em>}</p>
         <p className="kn-meta"><span className={"kn-tag kn-time-" + memory.temporal}>{TEMPORAL[memory.temporal]}</span>{memory.basis === "interpreted" && <span className="kn-tag">AI interpretation, approved by you</span>}{memory.edited && " Edited by you"}</p>
         <ul className="kn-sources">{memory.sources.map((source) => <li key={source.id}>{source.sourceDeleted
           ? <span className="kn-muted">{source.documentName}, {pageLabel(source.pageStart, source.pageEnd)} (document deleted)</span>

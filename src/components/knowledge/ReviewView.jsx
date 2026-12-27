@@ -4,7 +4,7 @@ import { BASIS, CATEGORIES, TEMPORAL } from "../../knowledge/categories.js";
 import { findRelations, indexForComparison } from "../../knowledge/compare.js";
 import { importEngine } from "../../knowledge/importEngine.js";
 import { approveFact, approveFacts, editFact, listJobs, rejectFacts, restoreFacts } from "../../knowledge/knowledgeStore.js";
-import { maskSensitive } from "../../knowledge/sensitive.js";
+import { maskSensitive, needsIndividualReview } from "../../knowledge/sensitive.js";
 import { EntryEditor, SourceViewer, pageLabel, plural } from "./shared.jsx";
 
 const PAGE_SIZE = 25;
@@ -12,6 +12,7 @@ const FLAG_TEXT = {
   "approximate-quote": "The model paraphrased this passage. Compare it with the source.",
   "unsupported-detail": "This includes a detail that was not found in the source text.",
   reclassified: "Moved to goals: the source describes a plan, not something completed.",
+  "time-adjusted": "The time was corrected to match the wording or dates in the source.",
   ocr: "Read from a scanned page, so check spelling, names and numbers.",
   "instruction-like": "The source text reads like instructions to an AI. Treat it with suspicion."
 };
@@ -56,16 +57,16 @@ function FactCard({ fact, document, relations, selected, onSelect, act, onSource
   return (
     <article className={"kn-fact" + (selected ? " is-selected" : "")} data-fact-status={fact.status}>
       <header>
-        {pending && <input type="checkbox" checked={selected} disabled={sensitive} onChange={onSelect} aria-label={`Select ${fact.title}`} title={sensitive ? "Sensitive facts are reviewed one at a time" : undefined}/>}
+        {pending && <input type="checkbox" checked={selected} disabled={needsIndividualReview(fact)} onChange={onSelect} aria-label={`Select ${show(fact.title)}`} title={needsIndividualReview(fact) ? "Review this one on its own" : undefined}/>}
         {pending
-          ? <select aria-label={`Category for ${fact.title}`} value={fact.category} onChange={(event) => act(() => editFact(fact.id, { category: event.target.value }))}>{CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}</select>
+          ? <select aria-label={`Category for ${show(fact.title)}`} value={fact.category} onChange={(event) => act(() => editFact(fact.id, { category: event.target.value }))}>{CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}</select>
           : <span className="kn-tag">{CATEGORIES.find((category) => category.id === fact.category)?.label}</span>}
         <span className={"kn-tag kn-time-" + fact.temporal}>{TEMPORAL[fact.temporal]}</span>
         <span className="kn-tag">{BASIS[fact.basis]}</span>
         <span className={"kn-confidence kn-confidence-" + fact.confidence}><i/><i/><i/> {fact.confidence} confidence</span>
       </header>
       <h3>{show(fact.title)}</h3>
-      <p className="kn-content">{show(fact.content)}{fact.date && <em> ({fact.date})</em>}</p>
+      <p className="kn-content">{show(fact.content)}{fact.date && !fact.content.includes(fact.date) && <em> ({fact.date})</em>}</p>
       <blockquote>{show(source.excerpt)}</blockquote>
       <p className="kn-meta">
         {document?.name || "Deleted document"}, {fact.sources.map((item) => pageLabel(item.pageStart, item.pageEnd)).filter((label, index, all) => all.indexOf(label) === index).join(", ")}{fact.edited && " · edited by you"}
@@ -120,7 +121,7 @@ export default function ReviewView({ documents, facts, memories, documentId, onD
 
   useEffect(() => { setLimit(PAGE_SIZE); setSelected(new Set()); }, [status, category, query, documentId]);
   const chosen = visible.filter((fact) => selected.has(fact.id));
-  const selectable = visible.filter((fact) => !fact.sensitive.length);
+  const selectable = visible.filter((fact) => !needsIndividualReview(fact));
   const toggle = (id) => setSelected((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
 
   async function act(operation, message) {

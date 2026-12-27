@@ -79,6 +79,21 @@ describe("grounding", () => {
   test("never lets a hope become an achievement", () => {
     expect(ground({ category: "achievements", title: "Published a novel", content: "Published a novel.", quote: "I hope to publish a novel", time: "historical" }, "One day I hope to publish a novel.")).toMatchObject({ category: "goals", temporal: "aspiration", flags: expect.arrayContaining(["reclassified"]) });
   });
+  test("keeps a won prize as an achievement even if the model calls it a hope", () => {
+    const prize = { category: "achievements", title: "Open Data Prize", content: "Won the Nordic Open Data Prize.", quote: "Winner, Nordic Open Data Prize, 2022", time: "aspiration", date: "2022" };
+    expect(ground(prize, "Winner, Nordic Open Data Prize, 2022", { year: 2026 })).toMatchObject({ category: "achievements", temporal: "historical", flags: ["time-adjusted"] });
+    expect(ground({ ...prize, quote: "Winner, Nordic Open Data Prize", date: "" }, "Winner, Nordic Open Data Prize")).toMatchObject({ category: "achievements", temporal: "uncertain" });
+  });
+  test("does not call something that already exists a hope", () => {
+    const text = "Trailnote - a journal app used by 3,000 people";
+    expect(ground({ category: "projects", title: "Trailnote", content: text, quote: text, time: "aspiration" }, text).temporal).toBe("uncertain");
+  });
+  test("uses dates in the source to tell past from present", () => {
+    const degree = "MSc in Computer Science, Example University, 2017";
+    expect(ground({ category: "education", content: degree, quote: degree }, degree, { year: 2026 }).temporal).toBe("historical");
+    for (const text of ["Engineer, Example Maps (2021 - present)", "Engineer at Example Maps since 2019"]) expect(ground({ content: text, quote: text }, text, { year: 2026 }).temporal).toBe("current");
+    expect(ground({ category: "education", content: "Studying at Example University, 2025 - 2028", quote: "Studying at Example University, 2025 - 2028" }, "Studying at Example University, 2025 - 2028", { year: 2026 }).temporal).toBe("current");
+  });
   test("lowers confidence for OCR text and flags instruction-like text", () => {
     const text = "Works as a data analyst at Example Labs.";
     expect(ground({}, text, { ocrPages: new Set([3]) })).toMatchObject({ confidence: "medium", flags: ["ocr"] });

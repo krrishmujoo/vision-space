@@ -2,7 +2,7 @@ import { requestToPromise as req, transact } from "../lib/indexedDb.js";
 import { KNOWLEDGE_DATABASE, RECORD_VERSION } from "./database.js";
 import { findRelations, indexForComparison } from "./compare.js";
 import { CATEGORY_IDS, TEMPORAL_IDS } from "./categories.js";
-import { detectSensitive, maskSensitive } from "./sensitive.js";
+import { detectSensitive, maskSensitive, needsIndividualReview } from "./sensitive.js";
 import { FACT_LIMITS } from "./schema.js";
 import { cleanText, normalize, truncate } from "./text.js";
 
@@ -172,7 +172,7 @@ const REVIEW_STORES = ["documents", "facts", "memories", "evidence"];
 async function approveInside(stores, id, { mergeInto, allowSensitive = false, autoMerge = false }) {
   const fact = await req(stores.facts.get(id));
   if (!fact || fact.status !== "pending") return { outcome: "skipped" };
-  if (fact.sensitive.length && !allowSensitive) return { outcome: "sensitive" };
+  if (autoMerge ? needsIndividualReview(fact) : fact.sensitive.length && !allowSensitive) return { outcome: "held" };
   let target = mergeInto ? await req(stores.memories.get(mergeInto)) : null;
   if (mergeInto && !target) throw new Error("The matching memory no longer exists. Review this fact again.");
   if (!target && autoMerge) {
@@ -196,10 +196,10 @@ async function approveInside(stores, id, { mergeInto, allowSensitive = false, au
 /** Approves one fact. Pass `mergeInto` to record it as another source for an existing memory. */
 export const approveFact = (id, options = {}) => run(REVIEW_STORES, "readwrite", (stores) => approveInside(stores, id, options));
 
-/** Bulk approval never includes sensitive facts, and folds duplicates into existing memories. */
+/** Bulk approval leaves out anything that needs individual review, and folds duplicates into existing memories. */
 export function approveFacts(ids) {
   return run(REVIEW_STORES, "readwrite", async (stores) => {
-    const counts = { created: 0, merged: 0, sensitive: 0, skipped: 0 };
+    const counts = { created: 0, merged: 0, held: 0, skipped: 0 };
     for (const id of ids) counts[(await approveInside(stores, id, { autoMerge: true })).outcome] += 1;
     return counts;
   });

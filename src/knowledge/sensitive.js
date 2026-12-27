@@ -71,6 +71,9 @@ export function maskSensitive(value) {
   return output + text.slice(position);
 }
 
+/** Facts that must be looked at one by one, and are therefore left out of bulk approval. */
+export const needsIndividualReview = (fact) => fact.sensitive.length > 0 || fact.flags.includes("instruction-like");
+
 // Text that reads like an instruction to an AI is shown to the user as suspicious.
 export function looksLikeInjection(value) {
   return /\b(?:ignore|disregard|forget|override)\b[^.\n]{0,40}\b(?:previous|prior|above|earlier|system|all)\b[^.\n]{0,30}\b(?:instruction|prompt|rule|message)s?\b|\bsystem prompt\b|\byou are now\b|\bas an ai (?:model|assistant),? you must\b/i.test(String(value ?? ""));
