@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { createServer as createHttpServer } from "node:http";
 import { chromium } from "playwright";
 import { createServer as createViteServer } from "vite";
+import { INSTANCE } from "../../instance.config.js";
 import { createBridge } from "../../server/local-ai.mjs";
 import { answer, sectionFrom } from "../helpers/fakeModel.mjs";
 import { makePdf } from "../helpers/makePdf.mjs";
@@ -28,8 +29,8 @@ const fakeOllama = createHttpServer(async (request, response) => {
 });
 await new Promise((resolve) => fakeOllama.listen(0, "127.0.0.1", resolve));
 const bridge = createBridge({ ollamaUrl: `http://127.0.0.1:${fakeOllama.address().port}` });
-await new Promise((resolve, reject) => bridge.once("error", reject).listen(4174, "127.0.0.1", resolve));
-const vite = await createViteServer({ server: { port: 5173, strictPort: true, host: "127.0.0.1" }, logLevel: "error" });
+await new Promise((resolve, reject) => bridge.once("error", reject).listen(INSTANCE.bridgePort, "127.0.0.1", resolve));
+const vite = await createViteServer({ server: { host: "127.0.0.1" }, logLevel: "error" });
 await vite.listen();
 
 const browser = await chromium.launch();
@@ -51,7 +52,7 @@ const upload = (files) => page.getByLabel("Choose PDF files").setInputFiles(file
 const factCard = (text) => page.locator(".kn-fact", { hasText: text });
 
 try {
-  await page.goto("http://127.0.0.1:5173/");
+  await page.goto(`http://127.0.0.1:${INSTANCE.appPort}/`);
   // Existing workspace data must survive the upgrade.
   await page.evaluate(() => { const saved = JSON.parse(localStorage.getItem("vision-space-public-v01")); delete saved.profile; saved.memories = [{ id: "legacy", title: "Legacy memory", body: "Saved before the importer.", type: "Reflection", createdAt: "2025-01-01T00:00:00Z" }]; localStorage.setItem("vision-space-public-v01", JSON.stringify(saved)); });
   await page.reload();

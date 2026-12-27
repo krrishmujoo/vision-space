@@ -10,10 +10,11 @@
     "prebuild": "npm run vendor",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "ai:server": "node server/local-ai.mjs",
+    "ai:server": "node --env-file-if-exists=.env.local server/local-ai.mjs",
     "test": "vitest run",
     "pretest:e2e": "npm run vendor",
     "test:e2e": "node tests/e2e/importer.e2e.mjs",
+    "test:isolation": "node tests/e2e/isolation.e2e.mjs",
     "check:parity": "node scripts/check-parity.mjs"
   },
   "dependencies": {

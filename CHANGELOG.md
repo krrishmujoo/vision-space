@@ -37,3 +37,4 @@ Notable changes to Vision Space are documented here.
 - Show approved facts beside the matching area of the personal profile.
 - Keep the current profile when restoring a backup made before profiles existed.
 - Add unit, integration and end-to-end tests. Node.js 22.13 or newer is now required.
+- Give the public and private copies separate, fixed ports so that they never share browser data, and make the AI bridge address and its allowed origins configurable.

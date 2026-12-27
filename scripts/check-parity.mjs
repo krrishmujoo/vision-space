@@ -2,12 +2,13 @@
 // shared files with another checkout: npm run check:parity -- ../other-checkout
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const SHARED = [
-  "server/local-ai.mjs", "scripts", "tests", "vitest.config.mjs", "docs/KNOWLEDGE_IMPORTER.md",
+  "server/local-ai.mjs", "scripts", "tests", "vitest.config.mjs", "vite.config.mjs", "docs/KNOWLEDGE_IMPORTER.md",
   "src/knowledge", "src/components/knowledge", "src/components/KnowledgeStudio.jsx", "src/components/ProfileKnowledge.jsx",
   "src/components/CompanionPanel.jsx", "src/components/ProfileStudio.jsx",
-  "src/lib/indexedDb.js", "src/lib/mediaStore.js", "src/lib/profileSchema.js", "src/styles-knowledge.css"
+  "src/lib/indexedDb.js", "src/lib/bridgeConfig.js", "src/lib/mediaStore.js", "src/lib/profileSchema.js", "src/styles-knowledge.css"
 ];
 
 async function expand(root, path) {
@@ -35,4 +36,11 @@ if (different.length) {
   process.stderr.write(`${different.length} shared files differ:\n${different.map((file) => `  ${file}`).join("\n")}\n`);
   process.exit(1);
 }
-process.stdout.write(`All ${files.size} shared files match.\n`);
+// The two copies must never share an address: that would share their browser data.
+const [mine, theirs] = await Promise.all([here, there].map(async (root) => (await import(pathToFileURL(join(root, "instance.config.js")).href)).INSTANCE));
+const ports = [mine, theirs].flatMap(({ appPort, previewPort, bridgePort }) => [appPort, previewPort, bridgePort]);
+if (new Set(ports).size !== ports.length) {
+  process.stderr.write(`Both copies use some of the same ports (${ports.join(", ")}). Change instance.config.js in one of them.\n`);
+  process.exit(1);
+}
+process.stdout.write(`All ${files.size} shared files match, and the "${mine.id}" and "${theirs.id}" copies use separate ports.\n`);

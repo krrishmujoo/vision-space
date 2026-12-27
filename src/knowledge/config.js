@@ -1,3 +1,5 @@
+import { resolveBridgeUrl } from "../lib/bridgeConfig.js";
+
 // Every limit the importer obeys lives here. Limits a deployer is likely to tune can be
 // overridden with VITE_KNOWLEDGE_* variables (see .env.example); none of them are secrets.
 const env = import.meta.env || {};
@@ -27,4 +29,4 @@ export const OCR_LANGUAGE = env.VITE_KNOWLEDGE_OCR_LANGUAGE || "eng";
 
 // Copied out of node_modules by scripts/sync-vendor.mjs so nothing is fetched from a CDN.
 export const VENDOR_BASE = `${env.BASE_URL || "/"}vendor/`;
-export const AI_BRIDGE = "http://127.0.0.1:4174";
+export const AI_BRIDGE = resolveBridgeUrl(env.VITE_AI_BRIDGE_URL);

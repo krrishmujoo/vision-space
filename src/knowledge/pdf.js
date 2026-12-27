@@ -1,3 +1,4 @@
+import { INSTANCE } from "../../instance.config.js";
 import { KNOWLEDGE_LIMITS, VENDOR_BASE } from "./config.js";
 import { ImportError, throwIfAborted } from "./errors.js";
 import { cleanText, truncate } from "./text.js";
@@ -26,7 +27,7 @@ export async function validatePdf(file, limits = KNOWLEDGE_LIMITS) {
 }
 
 export async function hashFile(file) {
-  if (!globalThis.crypto?.subtle) throw new ImportError("INSECURE_CONTEXT", "Importing needs a secure page. Open Vision Space at http://localhost:5173 or over HTTPS.");
+  if (!globalThis.crypto?.subtle) throw new ImportError("INSECURE_CONTEXT", `Importing needs a secure page. Open Vision Space at http://localhost:${INSTANCE.appPort} or over HTTPS.`);
   const digest = await globalThis.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }

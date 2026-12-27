@@ -204,6 +204,7 @@ This keeps the prototype self-contained, but it is not a scalable image-storage 
 | `src/components/ProfileStudio.jsx` | Personal profile editor. |
 | `src/lib/indexedDb.js` | Shared IndexedDB helper used by media and knowledge. |
 | `server/local-ai.mjs` | Local bridge between the app and Ollama. |
+| `instance.config.js` | This copy's ports. The only code file that differs between copies. |
 | `scripts/sync-vendor.mjs` | Copies PDF.js and OCR files into the app so they are not loaded from a CDN. |
 | `src/styles.css` | Design tokens, typography, editorial layout, responsive behavior, section tones, and dark appearance. |
 | `public/manifest.webmanifest` | PWA name, start URL, display mode, colors, and app icon declaration. |
@@ -314,7 +315,34 @@ npm install
 npm run dev
 ```
 
-Vite prints a local development URL, normally `http://localhost:5173`. Use that address: the local AI bridge accepts requests only from port 5173 on this computer. See [Import your knowledge](#import-your-knowledge) to connect the local model.
+Open `http://localhost:5173`. To use the companion or import documents, also start the AI bridge in a second terminal, as described in [Import your knowledge](#import-your-knowledge):
+
+```bash
+npm run ai:server
+```
+
+### Running a public and a private copy
+
+Browsers keep stored data separate for each address, including the port. Each copy therefore has its own fixed ports, set in `instance.config.js`:
+
+| | App | AI bridge | `npm run preview` |
+|---|---|---|---|
+| Public | `http://localhost:5173` | `127.0.0.1:4174` | `http://localhost:4173` |
+| Private | `http://localhost:5174` | `127.0.0.1:4175` | `http://localhost:4183` |
+
+This is the **public** copy. Both can run at once, each with its own `npm run dev` and `npm run ai:server`. If a port is taken, the server stops with an error and does not move to another port. Each bridge refuses requests from the other copy.
+
+- Always use `localhost`. The browser treats `127.0.0.1` as a different address with separate data.
+- A preview has its own data, and the bridge does not accept it unless you add its address to `VISION_AI_ORIGINS`.
+- Both copies can use the same Ollama. It keeps no conversation history for the app.
+- If you use cloud snapshots, give each copy its own Supabase project. With the same project and account, both would write to the same snapshot.
+
+**If you used a private copy at port 5173 before.** That data was not moved or deleted. It is still at `http://localhost:5173`, where the public copy can show it. To move it:
+
+1. Open `http://localhost:5173` and choose **Export backup**. This covers your profile, chapters, directions and archive.
+2. Open `http://localhost:5174` and choose **Import backup**. This replaces the workspace there.
+3. Media, imported documents, approved facts and chat history are not in the backup. Download media you want to keep and add it again, and import your PDFs again.
+4. Once everything you need is in the private copy, clear the site data for `localhost:5173` in your browser. This is permanent, and it also removes anything you saved in the public copy.
 
 ### Production build
 
@@ -327,7 +355,7 @@ The static production output is written to `dist/`. It can be deployed to a stat
 
 ### Environment variables
 
-The current prototype does not require environment variables. `.env.example` is provided as a reference for future backend configuration. Do not add real secrets to frontend environment variables: values prefixed with `VITE_` are bundled into client-side code and must be treated as public.
+No environment variables are required. `.env.example` lists the optional ones, including the AI bridge address (`VITE_AI_BRIDGE_URL`), its port (`VISION_AI_PORT`) and the app origins it accepts (`VISION_AI_ORIGINS`). Put your own values in `.env.local`, which both the app and the bridge read, and restart both. Do not add real secrets to frontend environment variables: values prefixed with `VITE_` are bundled into client-side code and must be treated as public.
 
 ## Install it on a device
 
@@ -401,6 +429,12 @@ npx playwright install chromium
 
 ```bash
 npm run test:e2e
+```
+
+To prove that two copies on one computer cannot see each other's data, stop both and run:
+
+```bash
+npm run test:isolation -- ../path-to-the-other-checkout
 ```
 
 The older vision, journey and archive screens still rely on the manual checks in [TESTING.md](docs/TESTING.md). Cloud authentication and RLS must be tested against a real Supabase project before personal data is used.

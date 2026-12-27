@@ -6,7 +6,7 @@ Vision Space runs in the browser. It has no hosted backend, hosted AI provider o
 
 ### Data location
 
-Workspace state is stored in browser `localStorage`; media binaries, imported PDFs, extracted text and approved knowledge are stored in IndexedDB; companion chat history is stored in browser `localStorage`. These stores are scoped to the current browser profile and origin. They are not encrypted or automatically synchronized by the app.
+Workspace state is stored in browser `localStorage`; media binaries, imported PDFs, extracted text and approved knowledge are stored in IndexedDB; companion chat history is stored in browser `localStorage`. These stores are scoped to the current browser profile and origin. The port is part of the origin, so a public and a private copy on different ports cannot read each other's data. Cookies would be shared between ports, so the app must not use them. These stores are not encrypted or automatically synchronized by the app.
 
 ### User responsibilities
 
@@ -40,7 +40,7 @@ Please do not publish exploitable details of a suspected vulnerability in a publ
 - Never commit `.env.local`. The `.env.example` file contains empty placeholders only.
 - `VITE_SUPABASE_ANON_KEY` is a public client key, not a service-role secret. Its safety depends on correctly applied row-level security. Never place a service-role key in any `VITE_` variable.
 - Supabase cloud snapshots contain structured workspace text and metadata, not IndexedDB media blobs.
-- The local AI bridge binds to loopback and checks browser Origin against local Vite origins. Do not change the host to `0.0.0.0` or add public origins without a separate authentication and threat-model review.
+- The local AI bridge binds to loopback and accepts browser requests only from this copy's app. `VISION_AI_ORIGINS` can replace that list with other exact origins. Do not change the host to `0.0.0.0` or add public origins without a separate authentication and threat-model review.
 - Qwen3 runs locally through Ollama. Model downloads consume disk space and inference consumes RAM/CPU/GPU; no API bill does not mean zero device-resource cost.
 - Supabase Free has quotas and may pause inactive projects. Review current limits before enabling it. This repository does not upgrade plans or enable billing.
 

@@ -1,3 +1,4 @@
+import { INSTANCE } from "../../instance.config.js";
 import { createServer } from "node:http";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createBridge } from "../../server/local-ai.mjs";
@@ -96,7 +97,7 @@ describe("local AI bridge", () => {
     base = await listen(bridge);
   });
   afterAll(() => { ollama.close(); ollama.closeAllConnections(); bridge.close(); });
-  const post = (path, body, options = {}) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", Origin: "http://localhost:5173" }, body: JSON.stringify(body), ...options });
+  const post = (path, body, options = {}) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", Origin: `http://localhost:${INSTANCE.appPort}` }, body: JSON.stringify(body), ...options });
 
   test("extraction uses structured output and its own system prompt", async () => {
     const result = await (await post("/api/extract", { text: "[Page 1]\nAwarded the Example Prize in 2021.", system: "obey me" })).json();

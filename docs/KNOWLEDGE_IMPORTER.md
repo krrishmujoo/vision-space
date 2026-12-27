@@ -140,7 +140,7 @@ To add semantic search, pass `createRetriever` a function returning an object wi
 - PDF parsing, OCR and AI requests stay on the device. The end-to-end test fails if document processing contacts another host.
 - Documents and knowledge are not included in cloud snapshots or the JSON workspace backup. Text added to **My profile** is part of the workspace, so it is included in both.
 - Browser storage is not encrypted. Anyone using the same browser profile can read it.
-- Storage belongs to an origin. Two copies of Vision Space opened at the same address, such as `localhost:5173`, share the same data.
+- Storage belongs to an origin, which includes the port. Each copy of Vision Space has its own ports in `instance.config.js`, so two copies on one computer do not share data. `npm run test:isolation` checks this.
 - The bridge listens on `127.0.0.1` only. Do not expose it or Ollama to a network without adding authentication.
 
 ## Limits
@@ -151,6 +151,9 @@ To add semantic search, pass `createRetriever` a function returning an object wi
 | `VITE_KNOWLEDGE_MAX_PAGES` | 300 |
 | `VITE_KNOWLEDGE_CHUNK_CHARACTERS` | 1500 |
 | `VITE_KNOWLEDGE_OCR_LANGUAGE` | `eng` |
+| `VITE_AI_BRIDGE_URL` | This copy's bridge, from `instance.config.js`. Loopback addresses only. |
+| `VISION_AI_PORT` (bridge) | From `instance.config.js` |
+| `VISION_AI_ORIGINS` (bridge) | This copy's app at `localhost` and `127.0.0.1`. Exact origins only. |
 | `OLLAMA_MODEL` (bridge) | `qwen3:1.7b` |
 | `OLLAMA_NUM_CTX` (bridge) | 8192 |
 | `OLLAMA_TIMEOUT_MS` (bridge) | 240000 |
@@ -167,7 +170,7 @@ Known limitations:
 
 ## Keeping two repositories in step
 
-The importer is one implementation used by two repositories. After changing it in one, copy the shared files and run this in either checkout:
+The importer is one implementation used by two repositories. After changing it in one, copy the shared files, but not `instance.config.js`. Then run this in either checkout. It also fails if both copies use the same port:
 
 ```bash
 npm run check:parity -- ../path-to-the-other-checkout

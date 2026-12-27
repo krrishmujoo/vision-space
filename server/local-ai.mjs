@@ -1,6 +1,8 @@
 import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
+import { INSTANCE } from "../instance.config.js";
+import { resolveAllowedOrigins } from "../src/lib/bridgeConfig.js";
 import { buildExtractionMessages } from "../src/knowledge/prompt.js";
 import { EXTRACTION_FORMAT } from "../src/knowledge/schema.js";
 
@@ -10,13 +12,13 @@ const MAX_EXTRACTION_CHARACTERS = 12000;
 function settings(overrides = {}) {
   const env = process.env;
   return {
-    port: Number(env.VISION_AI_PORT || 4174),
+    port: Number(env.VISION_AI_PORT || INSTANCE.bridgePort),
     ollamaUrl: env.OLLAMA_URL || "http://127.0.0.1:11434",
     model: env.OLLAMA_MODEL || "qwen3:1.7b",
     // One context size for both routes, because Ollama reloads the model whenever it changes.
     contextTokens: Number(env.OLLAMA_NUM_CTX || 8192),
     timeout: Number(env.OLLAMA_TIMEOUT_MS || 240000),
-    origins: new Set(["http://localhost:5173", "http://127.0.0.1:5173"]),
+    origins: resolveAllowedOrigins(env.VISION_AI_ORIGINS),
     ...overrides
   };
 }
@@ -189,10 +191,21 @@ export function createBridge(overrides) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  const { port, model, ollamaUrl } = settings();
-  createBridge().listen(port, HOST, () => {
+  let config;
+  try { config = settings(); } catch (error) {
+    process.stderr.write(error.message + "\n");
+    process.exit(1);
+  }
+  const { port, model, ollamaUrl, origins } = config;
+  const bridge = createBridge();
+  bridge.once("error", (error) => {
+    process.stderr.write(error.code === "EADDRINUSE" ? `Port ${port} is already in use. Another copy of this bridge may be running.\n` : error.message + "\n");
+    process.exit(1);
+  });
+  bridge.listen(port, HOST, () => {
     process.stdout.write("Vision Space local AI bridge listening at http://" + HOST + ":" + port + "\n");
     process.stdout.write("Model: " + model + " · Ollama: " + ollamaUrl + "\n");
+    process.stdout.write("Accepting requests from: " + [...origins].join(", ") + "\n");
     process.stdout.write("This service is bound to 127.0.0.1 and is not exposed to your network.\n");
   });
 }
