@@ -16,3 +16,13 @@ Notable changes to Vision Space are documented here.
 - Introduce the local-first vision, journey, and archive experience.
 - Add contextual editing, local persistence, import/export, responsive navigation, and light/dark appearance.
 - Publish product philosophy, architecture, security boundaries, and contribution guidance.
+
+
+## 0.3.0 — Local media, local AI and optional cloud snapshots
+
+- Add a browser IndexedDB media studio for photos, videos, audio and PDFs.
+- Add a local Ollama companion bridge bound to loopback; default model is Qwen3 1.7B.
+- Add optional manual Supabase workspace push/restore with user-scoped RLS.
+- Add workspace snapshot and media metadata tables to the SQL schema.
+- Keep media binaries local and exclude them from JSON workspace backups.
+- Add setup and privacy documentation; no API keys or service credentials are committed.
