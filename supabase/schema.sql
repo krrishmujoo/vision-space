@@ -112,3 +112,32 @@ create policy "connections are private to their owner" on public.source_connecti
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "suggestions are private to their owner" on public.suggested_achievements
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+
+-- Optional manual workspace snapshots. One JSON snapshot per authenticated user.
+create table if not exists public.user_workspaces (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.user_workspaces enable row level security;
+drop policy if exists "workspace snapshots are private to their owner" on public.user_workspaces;
+create policy "workspace snapshots are private to their owner" on public.user_workspaces
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Metadata only; binary files remain in browser IndexedDB in v0.3.
+create table if not exists public.media_assets (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  file_name text not null,
+  mime_type text not null,
+  size_bytes bigint not null check (size_bytes >= 0),
+  collection_name text not null default 'Unsorted',
+  caption text,
+  object_key text,
+  created_at timestamptz not null default now()
+);
+alter table public.media_assets enable row level security;
+drop policy if exists "media metadata is private to their owner" on public.media_assets;
+create policy "media metadata is private to their owner" on public.media_assets
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
