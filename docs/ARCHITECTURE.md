@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This document distinguishes the architecture that exists in v0.1 from the architecture proposed for later releases. The current prototype is a browser-only React application. Version 0.2 adds animated, expandable chapter surfaces while retaining local-only persistence. The Supabase SQL file is a design starting point and is not wired into the runtime.
+This document distinguishes the implemented v0.3 local-first foundation from optional services that require owner setup. The browser app includes an IndexedDB media library, a local Ollama bridge, and a manual Supabase workspace snapshot client. Cloud snapshots are inactive until a Supabase project is configured; media binaries remain local.
 
 ## Current system
 
@@ -11,8 +11,13 @@ flowchart TD
   User --> React[React SPA]
   React --> State[React state]
   State --> Local[(localStorage)]
-  React --> Image[Browser image decode / resize]
-  Image --> State
+  React --> Media[Media Studio]
+  Media --> IDB[(IndexedDB file blobs)]
+  React --> Cloud[Optional manual Supabase snapshot]
+  Cloud --> DB[(user_workspaces with RLS)]
+  React --> Companion[Local companion UI]
+  Companion --> Bridge[127.0.0.1 Node bridge]
+  Bridge --> Ollama[Ollama / Qwen3 1.7B]
   State --> Backup[JSON export / import]
   SW[Service worker] -. app shell caching .-> React
 ```
@@ -124,3 +129,21 @@ Cloud synchronization should be introduced only after domain operations are sepa
 - Make export and deletion part of the product, not an afterthought.
 
 See [SECURITY.md](SECURITY.md) and [supabase/schema.sql](../supabase/schema.sql).
+
+
+## v0.3 local media and AI boundaries
+
+- `src/lib/mediaStore.js` stores binary media in IndexedDB, not localStorage.
+- `src/components/MediaStudio.jsx` imports images, videos, audio and PDFs from the browser file picker. Preview URLs are temporary and revoked when the component unmounts.
+- `server/local-ai.mjs` is a Node bridge bound to `127.0.0.1`. It accepts only the local Vite development origins and forwards requests to Ollama on the same Mac.
+- `src/components/CompanionPanel.jsx` sends a bounded selection of vision sections, directions and reflections to the local model. It cannot inspect external accounts or arbitrary files.
+- Conversation history is stored in browser localStorage and can be cleared by the user.
+- The local companion is not available remotely from an iPhone unless a separate secure remote-serving design is implemented. Do not expose the local bridge to a LAN or the public internet.
+
+## Optional Supabase workspace snapshots
+
+The browser client in `src/lib/cloudSync.js` uses Supabase Auth and PostgREST with the project's public anon/publishable key and the signed-in user's access token. The `user_workspaces` table stores one JSON snapshot per user. RLS checks `auth.uid() = user_id`.
+
+Push and restore are user-triggered. Push replaces the previous snapshot; restore replaces the current local workspace after confirmation. This avoids silent last-write-wins behavior while conflict resolution is not implemented. The snapshot does not include IndexedDB media blobs or companion chat history.
+
+Supabase Free has quotas and may pause inactive projects. No paid plan or billing configuration is created by this repository. Cloud media is a later phase; use local IndexedDB until object storage and a hard quota strategy are configured.
