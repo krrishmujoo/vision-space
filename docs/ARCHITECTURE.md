@@ -2,6 +2,8 @@
 
 ## Status and scope
 
+The knowledge importer added in v0.4 has its own document: [KNOWLEDGE_IMPORTER.md](KNOWLEDGE_IMPORTER.md).
+
 This document distinguishes the implemented v0.3 local-first foundation from optional services that require owner setup. The browser app includes an IndexedDB media library, a local Ollama bridge, and a manual Supabase workspace snapshot client. Cloud snapshots are inactive until a Supabase project is configured; media binaries remain local.
 
 ## Current system
@@ -13,6 +15,10 @@ flowchart TD
   State --> Local[(localStorage)]
   React --> Media[Media Studio]
   Media --> IDB[(IndexedDB file blobs)]
+  React --> Knowledge[Knowledge importer]
+  Knowledge --> KDB[(IndexedDB documents, facts, memories)]
+  Knowledge --> Bridge
+  KDB -->|approved only| Companion
   React --> Cloud[Optional manual Supabase snapshot]
   Cloud --> DB[(user_workspaces with RLS)]
   React --> Companion[Local companion UI]
@@ -136,7 +142,7 @@ See [SECURITY.md](SECURITY.md) and [supabase/schema.sql](../supabase/schema.sql)
 - `src/lib/mediaStore.js` stores binary media in IndexedDB, not localStorage.
 - `src/components/MediaStudio.jsx` imports images, videos, audio and PDFs from the browser file picker. Preview URLs are temporary and revoked when the component unmounts.
 - `server/local-ai.mjs` is a Node bridge bound to `127.0.0.1`. It accepts only the local Vite development origins and forwards requests to Ollama on the same Mac.
-- `src/components/CompanionPanel.jsx` sends a bounded selection of vision sections, directions and reflections to the local model. It cannot inspect external accounts or arbitrary files.
+- `src/components/CompanionPanel.jsx` retrieves the approved memories, profile text, directions, reflections and chapters relevant to each question and sends a bounded selection to the local model. It cannot inspect external accounts or arbitrary files.
 - Conversation history is stored in browser localStorage and can be cleared by the user.
 - The local companion is not available remotely from an iPhone unless a separate secure remote-serving design is implemented. Do not expose the local bridge to a LAN or the public internet.
 

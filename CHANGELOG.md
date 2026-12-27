@@ -26,3 +26,14 @@ Notable changes to Vision Space are documented here.
 - Add workspace snapshot and media metadata tables to the SQL schema.
 - Keep media binaries local and exclude them from JSON workspace backups.
 - Add setup and privacy documentation; no API keys or service credentials are committed.
+
+## 0.4.0 — Personal knowledge importer
+
+- Import PDFs, read them locally, and review facts found by a local model before anything is remembered.
+- Add optional local OCR for scanned pages, with all files served by the app.
+- Keep every approved memory linked to its document, page and passage, including when documents are deleted.
+- Warn about duplicates, conflicts and possible secrets.
+- Give the companion retrieval over approved knowledge, with cited sources. Images on vision chapters no longer make its requests too large.
+- Show approved facts beside the matching area of the personal profile.
+- Keep the current profile when restoring a backup made before profiles existed.
+- Add unit, integration and end-to-end tests. Node.js 22.13 or newer is now required.

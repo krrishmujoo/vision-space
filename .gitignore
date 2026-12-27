@@ -10,3 +10,13 @@ dist/
 coverage/
 
 .env.local
+
+# Copied from node_modules by scripts/sync-vendor.mjs
+public/vendor/
+
+# Personal documents and exports must never be committed; only synthetic fixtures may be.
+*.pdf
+!tests/fixtures/*.pdf
+vision-space-knowledge*.json
+vision-space-backup*.json
+my-vision-space-profile*.json

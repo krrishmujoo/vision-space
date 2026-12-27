@@ -1,12 +1,12 @@
 # Security and privacy notes
 
-## Current release: v0.3 foundation
+## Current release
 
-Vision Space v0.1 is a browser-only prototype. It has no login, backend, AI provider, or external account connector.
+Vision Space runs in the browser. It has no hosted backend, hosted AI provider or external account connector. Supabase snapshots are optional and off until configured.
 
 ### Data location
 
-Workspace state is stored in browser `localStorage`; media binaries are stored in IndexedDB; companion chat history is stored in browser `localStorage`. These stores are scoped to the current browser profile and origin. They are not encrypted or automatically synchronized by the app.
+Workspace state is stored in browser `localStorage`; media binaries, imported PDFs, extracted text and approved knowledge are stored in IndexedDB; companion chat history is stored in browser `localStorage`. These stores are scoped to the current browser profile and origin. They are not encrypted or automatically synchronized by the app.
 
 ### User responsibilities
 
@@ -43,3 +43,12 @@ Please do not publish exploitable details of a suspected vulnerability in a publ
 - The local AI bridge binds to loopback and checks browser Origin against local Vite origins. Do not change the host to `0.0.0.0` or add public origins without a separate authentication and threat-model review.
 - Qwen3 runs locally through Ollama. Model downloads consume disk space and inference consumes RAM/CPU/GPU; no API bill does not mean zero device-resource cost.
 - Supabase Free has quotas and may pause inactive projects. Review current limits before enabling it. This repository does not upgrade plans or enable billing.
+
+
+## v0.4 imported documents
+
+- PDFs are untrusted input. File signatures are checked, PDF.js runs in a worker, and `pdfjs-dist` must stay at 6.2.108 or later because earlier releases allow a malicious PDF to run code. Run `npm audit` before releasing.
+- Document text cannot supply instructions to the model: prompts live in the bridge and document text is sent as encoded data. No model output is acted on without review.
+- Possible passwords, keys, card, bank and government ID numbers are masked in review and need individual confirmation. Detection is pattern-based and incomplete. The original PDF and its page text are stored as they are.
+- Imported documents are not encrypted at rest. Delete a document to remove its file, text and unapproved facts.
+- `.gitignore` excludes PDFs and exported knowledge. Test fixtures must be synthetic.

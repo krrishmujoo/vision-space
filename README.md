@@ -4,7 +4,7 @@
 
 Vision Space is an open-source, customizable starting point for a personal vision application. It brings a visual vision board, an editable set of life directions, and a personal archive into one calm interface. The long-term product direction is to add an optional AI companion and user-authorized connections to personal information sources, without allowing automation to displace the user's own judgement.
 
-> **Project status: v0.3 foundation.** The current build includes a local IndexedDB media library, an optional Ollama-powered companion, and an optional manual Supabase workspace snapshot flow. Cloud snapshots require the owner to create a Supabase project, apply `supabase/schema.sql`, and configure local environment variables. Media binaries remain local in this release. The AI companion requires Ollama and a model installed on the same Mac. Continuous sync, cloud media, native widgets and connected-account ingestion are not implemented.
+> **Project status: v0.4.** Vision Space includes a personal knowledge importer that reads PDFs on your device, a local media library, an optional Ollama-powered companion, and optional manual Supabase workspace snapshots. The importer and companion need Ollama and a model on the same computer. Continuous sync, cloud media, native widgets and connected-account ingestion are not implemented.
 
 <p align="center">
   <img src="docs/assets/vision-space-concept.svg" alt="Vision Space visual identity: an abstract orbital form over a quiet editorial canvas" width="100%" />
@@ -15,10 +15,8 @@ Vision Space is an open-source, customizable starting point for a personal visio
 - [Why Vision Space exists](#why-vision-space-exists)
 - [Product philosophy](#product-philosophy)
 - [What the prototype does today](#what-the-prototype-does-today)
-- [Local media studio](#local-media-studio)
-- [Optional Supabase workspace snapshots](#optional-supabase-workspace-snapshots)
-- [Local AI companion](#local-ai-companion)
-- [What it deliberately does not do yet](#what-it-deliberately-does-not-do-yet)
+- [Import your knowledge](#import-your-knowledge)
+- [What it deliberately does not do yet](#what-the-prototype-deliberately-does-not-do-yet)
 - [Product architecture](#product-architecture)
 - [Data model and information flow](#data-model-and-information-flow)
 - [Technology choices](#technology-choices)
@@ -62,7 +60,7 @@ A person should be able to change a title, rewrite a statement, add an image, ar
 
 ### 4. The companion is a supporting presence
 
-The AI companion is a future capability, not the product's main screen. It should be available when invited: to help reflect, organize thoughts, notice patterns, and prepare a review of possible achievements. It should not interrupt the user, turn every reflection into a task, or claim to know more than its evidence supports.
+The AI companion is optional, and is not the product's main screen. It should be available when invited: to help reflect, organize thoughts, notice patterns, and prepare a review of possible achievements. It should not interrupt the user, turn every reflection into a task, or claim to know more than its evidence supports.
 
 ### 5. Memory needs provenance and user control
 
@@ -74,9 +72,9 @@ The user decides what matters, which goals remain relevant, what counts as an ac
 
 ## What the prototype does today
 
-The v0.2 prototype is deliberately small enough to understand and run locally while testing the visual language and core interactions.
+The prototype is deliberately small enough to understand and run locally while testing the visual language and core interactions.
 
-| Area | Available in v0.2 | Current behavior |
+| Area | Available | Current behavior |
 |---|---|---|
 | Vision | Yes | Create, edit, and archive visual chapters; open a chapter in an animated expanded surface; change section tone; add a personal image. |
 | Journey | Yes | Add, edit, archive, and reorder directions; edit category, notes, and status. |
@@ -85,12 +83,13 @@ The v0.2 prototype is deliberately small enough to understand and run locally wh
 | Responsive layout | Yes | Desktop sidebar and compact mobile navigation. |
 | Appearance and motion | Yes | Light and dark appearance, individual section tones, restrained card entrance/hover motion, ambient artwork movement, and reduced-motion support. |
 | Media Studio | Yes | Import photos, videos, audio and PDFs into browser IndexedDB; preview/play supported media; edit titles, collections and captions. Files remain on this device. |
+| Knowledge importer | Yes | Import PDFs, find facts with a local model, review them, and keep approved ones with their sources. See [Import your knowledge](#import-your-knowledge). |
+| Personal profile | Yes | Nine editable areas the companion can draw on. Approved facts can be added to them. |
 | Local companion | Optional | A local Node bridge connects the app to Ollama on the same Mac. Qwen3 1.7B is the documented starting model. No hosted AI API is called. |
 | Cloud workspace snapshots | Optional | Sign up/sign in to a user-owned Supabase project and manually upload or restore one JSON workspace snapshot under RLS. This is not continuous background sync. |
 | Local persistence | Yes | Automatically saves application state in the current browser's `localStorage`. |
 | Data portability | Yes | Export and import a JSON backup. Uploaded images are included as data URLs. |
 | PWA foundation | Partial | Web app manifest and service worker are included. Install behavior depends on browser and HTTPS support; native home-screen widgets are not included. |
-| AI companion | No | The companion panel is a placeholder; its save action creates a manual reflection. |
 | Multi-device sync | No | Browser storage is local to one browser profile and origin. |
 
 ### Chapter interactions and motion
@@ -103,25 +102,68 @@ This is a web/PWA interaction model, not a native widget implementation. The exp
 
 A local-first prototype makes the central interaction testable before introducing accounts, remote storage, OAuth permissions, or AI costs. It also makes the first run simple: clone the project, install dependencies, and open the application. The trade-off is explicit: data does not follow the user between devices until a synchronization layer is implemented.
 
+## Import your knowledge
+
+Most of what a companion would need to know about you is already written down: in a CV, a transcript, a project report, a journal. The importer reads those PDFs so you do not have to retype them. You decide what is remembered.
+
+**How it works**
+
+1. **Import.** Drop PDFs into **Knowledge**. Each file is checked, fingerprinted to catch duplicates, and stored in your browser.
+2. **Read.** [PDF.js](https://mozilla.github.io/pdf.js/) extracts the text page by page. If pages are scans, you can start OCR, which runs locally with [Tesseract.js](https://github.com/naptha/tesseract.js).
+3. **Find facts.** The text is split into sections and sent to your local Ollama model, which returns structured facts. Each one must quote the document. If the quote is not really there, the fact is discarded.
+4. **Classify.** Facts are sorted into 12 categories, from education and career to goals and achievements, and marked as current, historical, an aspiration or uncertain. A hope is never recorded as an achievement.
+5. **Review.** Approve, edit or reject each fact, or work in bulk. You see the source passage, a confidence level, and warnings about duplicates, conflicts and possible secrets.
+6. **Use.** Approved facts join your knowledge base. The companion retrieves the ones relevant to each question and shows where they came from.
+
+Rejected and unreviewed facts are never sent to the companion.
+
+**Storage and privacy.** Documents, text, facts and approved memories are kept in IndexedDB in this browser. They are not uploaded, and are not part of cloud snapshots or the JSON backup. Text you add to **My profile** is part of your workspace and is included in both. Deleting a document lets you choose what happens to memories that came only from it. Memories that another document supports are kept.
+
+**Set up the local model**
+
+Install [Ollama](https://ollama.com/download), then download the default model:
+
+```bash
+ollama pull qwen3:1.7b
+```
+
+With the app running in one terminal, start the bridge in a second one:
+
+```bash
+npm run ai:server
+```
+
+To use a larger model, which finds more and makes fewer mistakes, pull it and name it when starting the bridge:
+
+```bash
+OLLAMA_MODEL=qwen3:8b npm run ai:server
+```
+
+You can import before Ollama is running. The text is saved and the document waits until you press **Retry**.
+
+**Current limitations.** Results depend on the model, so read each fact before approving it. Long documents take one model call per section and can be slow. Tables and multi-column pages may be read out of order. Password-protected PDFs must be unlocked first. OCR is set up for English, and other languages can be added.
+
+The architecture, data model, checks, settings and extension points, including how to add semantic search, are in [KNOWLEDGE_IMPORTER.md](docs/KNOWLEDGE_IMPORTER.md).
+
 ## What the prototype deliberately does not do yet
 
 The following are not implemented and must not be inferred from the UI or roadmap:
 
-- No authentication or user accounts.
-- No hosted database or cross-device synchronization.
-- No server-side API or AI model calls.
+- No account is needed. Supabase sign-in is used only for optional manual snapshots.
+- No continuous cross-device synchronization.
+- No hosted AI. Model calls go only to Ollama on your own computer.
 - No Gmail, Calendar, Drive, or GitHub access.
 - No background monitoring or automatic achievement detection.
 - No encrypted cloud vault or multi-user sharing model.
 - No production backup service or guaranteed recovery mechanism.
 
-The companion panel is a design placeholder. It does not secretly read account data or contact an AI provider.
+The companion does not read account data or contact a hosted AI provider.
 
 ## Product architecture
 
-### Current v0.1 architecture
+### Browser state
 
-The current build is a small React single-page application served by Vite. It has no application server and no external data service. The browser owns the running interface and the prototype's persisted state.
+The app is a React single-page application served by Vite. The browser owns the interface and the persisted state. The diagram covers the workspace itself; media and knowledge use IndexedDB, and local AI goes through a bridge on your computer.
 
 ```mermaid
 flowchart TD
@@ -156,18 +198,25 @@ This keeps the prototype self-contained, but it is not a scalable image-storage 
 | Path | Responsibility |
 |---|---|
 | `src/main.jsx` | React entry point, root rendering, and production service-worker registration. |
-| `src/App.jsx` | Prototype application shell, navigation, vision/journey/archive views, editing flows, local state, import/export, and companion placeholder. |
+| `src/App.jsx` | Prototype application shell, navigation, vision/journey/archive views, editing flows, local state, and import/export. |
+| `src/knowledge/` | Knowledge importer and companion retrieval, independent of React. |
+| `src/components/KnowledgeStudio.jsx`, `src/components/knowledge/` | Import, review and knowledge base screens. |
+| `src/components/ProfileStudio.jsx` | Personal profile editor. |
+| `src/lib/indexedDb.js` | Shared IndexedDB helper used by media and knowledge. |
+| `server/local-ai.mjs` | Local bridge between the app and Ollama. |
+| `scripts/sync-vendor.mjs` | Copies PDF.js and OCR files into the app so they are not loaded from a CDN. |
 | `src/styles.css` | Design tokens, typography, editorial layout, responsive behavior, section tones, and dark appearance. |
 | `public/manifest.webmanifest` | PWA name, start URL, display mode, colors, and app icon declaration. |
 | `public/sw.js` | Minimal same-origin app-shell caching and offline fallback. |
 | `public/icon.svg` | Application mark. |
-| `supabase/schema.sql` | Proposed future relational schema and row-level security policies; not used by v0.1. |
+| `supabase/schema.sql` | Relational schema and row-level security policies for optional cloud snapshots. |
 | `docs/PRODUCT_VISION.md` | Product intent, principles, audience, and non-goals. |
 | `docs/ARCHITECTURE.md` | Current architecture and proposed evolution. |
 | `docs/ROADMAP.md` | Phased implementation plan and acceptance criteria. |
 | `docs/SECURITY.md` | Current privacy boundaries and future security requirements. |
 | `docs/DECISIONS.md` | Important product and engineering decisions with their trade-offs. |
-| `docs/TESTING.md` | Current manual checks and the planned automated test strategy. |
+| `docs/TESTING.md` | Automated tests and manual checks. |
+| `docs/KNOWLEDGE_IMPORTER.md` | Importer architecture, data model and extension points. |
 
 The prototype keeps most UI and state logic in `App.jsx` to make the first build easy to follow. This is a deliberate early-stage simplification, not the intended long-term module boundary. Before adding cloud synchronization and the companion, the application should be separated into domain modules, reusable components, persistence adapters, and integration services.
 
@@ -243,13 +292,16 @@ This prevents an inference from silently becoming a fact. For example, a merged 
 | `localStorage` | Simple persistence without accounts or infrastructure. | Limited capacity, browser/device scope, and no built-in synchronization. |
 | PWA manifest + service worker | Provides an installable-app foundation and basic same-origin caching. | Offline behavior must be tested across browsers; external fonts may not be available offline. |
 | Supabase (planned) | Candidate backend for authentication, relational data, and image storage. | Not connected in v0.1. Requires policy, migration, and sync design. |
-| OpenAI API (planned) | Candidate for the opt-in companion and structured reflection workflows. | Must be called through a trusted backend; no API integration exists in v0.1. |
+| PDF.js | Reads PDFs in the browser, in a worker. | Column and table order can be lost. Keep it up to date: it parses untrusted files. |
+| Tesseract.js | Local OCR for scanned pages. | Slower and less accurate than a text layer. |
+| Ollama | Runs an open model on your computer for extraction and chat. | Quality and speed depend on the model and the machine. |
 
 ## Run the project locally
 
 ### Requirements
 
-- Node.js 20 or newer.
+- Node.js 22.13 or newer.
+- [Ollama](https://ollama.com/download), for the companion and for finding facts in documents.
 - npm.
 - A modern browser.
 
@@ -262,7 +314,7 @@ npm install
 npm run dev
 ```
 
-Vite prints a local development URL, normally `http://localhost:5173`.
+Vite prints a local development URL, normally `http://localhost:5173`. Use that address: the local AI bridge accepts requests only from port 5173 on this computer. See [Import your knowledge](#import-your-knowledge) to connect the local model.
 
 ### Production build
 
@@ -297,8 +349,8 @@ The PWA setup is a foundation. Installation, update behavior, and offline use sh
 
 ### Current prototype
 
-- The app stores its content in the current browser's `localStorage`.
-- There is no application account, server database, or third-party AI request.
+- The app stores workspace text in the current browser's `localStorage`, and media, imported documents and approved knowledge in IndexedDB.
+- There is no third-party AI request. Cloud snapshots happen only if you configure Supabase and press upload.
 - Exported JSON backups may contain all user-entered text and uploaded image data. Treat them as private files.
 - Browser storage is not a substitute for an encrypted backup. Anyone with access to the same unlocked browser profile may be able to access the app's stored data.
 - Clearing site data or changing browser profiles can remove or hide locally stored content. Export a backup before clearing browser data.
@@ -325,20 +377,33 @@ The roadmap is intentionally staged. Each layer should be reliable before the ne
 | 0.1 | Local-first visual prototype | Core editing, local persistence, import/export, responsive layout, and truthful feature boundaries are documented. |
 | 0.2 | Expressive interaction layer | Chapter expansion, restrained motion, light/dark art direction, responsive interaction, and reduced-motion support are implemented. |
 | 0.3 | Local media and intelligence foundation | IndexedDB media library, local Ollama bridge, optional manual Supabase snapshots, and documented privacy boundaries. |
-| 0.4 | Cloud media and conflict-aware sync | Optional object storage, per-user media metadata, conflict detection, and multi-device tests. |
-| 0.5 | Personal intelligence | Searchable memory, user-reviewed suggestions, richer local-model context and optional hosted-model adapters. |
-| 0.6 | Optional connected sources and native widgets | OAuth integrations are opt-in and revocable; platform-specific widget targets consume the same user-authorized data model. |
+| 0.4 | Personal knowledge importer | PDFs are read locally, facts are reviewed with their sources, and the companion answers from approved knowledge. |
+| 0.5 | Cloud media and conflict-aware sync | Optional object storage, per-user media metadata, conflict detection, and multi-device tests. |
+| 0.6 | Personal intelligence | Semantic search over approved knowledge, more document types and knowledge import. |
+| 0.7 | Optional connected sources and native widgets | OAuth integrations are opt-in and revocable; platform-specific widget targets consume the same user-authorized data model. |
 | 1.0 | Stable public release | Deployment, migrations, backups, monitoring, accessibility, security review, documentation, and release checks are complete. |
 
 More detailed acceptance criteria live in [ROADMAP.md](docs/ROADMAP.md).
 
 ## Testing and quality checks
 
-The v0.3 foundation does not yet include a complete automated unit or end-to-end test suite. Cloud authentication and RLS must be tested against a real Supabase project before personal cloud data is used. Before publishing changes, run the production build and complete the manual checks in [TESTING.md](docs/TESTING.md). This is an explicit current limitation, not a claim that the application has already passed a comprehensive test suite.
+Unit and integration tests cover the importer, storage, bridge and companion retrieval:
 
 ```bash
-npm run build
+npm test
 ```
+
+The end-to-end test drives the real app in Chromium with real PDF reading and OCR and a scripted model:
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run test:e2e
+```
+
+The older vision, journey and archive screens still rely on the manual checks in [TESTING.md](docs/TESTING.md). Cloud authentication and RLS must be tested against a real Supabase project before personal data is used.
 
 ## Contributing
 

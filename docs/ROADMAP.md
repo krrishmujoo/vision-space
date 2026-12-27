@@ -78,6 +78,10 @@ Exit checks:
 - AI failure does not block editing the vision board.
 - No API secret is exposed in client assets or browser network responses.
 
+## Knowledge importer (delivered in v0.4)
+
+PDF import, review, provenance and companion retrieval are implemented; see [KNOWLEDGE_IMPORTER.md](KNOWLEDGE_IMPORTER.md). Next candidates are semantic search, more document types, and importing exported knowledge.
+
 ## Phase 0.5 — Optional source connections
 
 **Goal:** help the user notice potentially relevant progress in selected services.
