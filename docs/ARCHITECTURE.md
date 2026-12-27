@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This document distinguishes the architecture that exists in v0.1 from the architecture proposed for later releases. The current prototype is a browser-only React application. The Supabase SQL file is a design starting point and is not wired into the runtime.
+This document distinguishes the architecture that exists in v0.1 from the architecture proposed for later releases. The current prototype is a browser-only React application. Version 0.2 adds animated, expandable chapter surfaces while retaining local-only persistence. The Supabase SQL file is a design starting point and is not wired into the runtime.
 
 ## Current system
 
@@ -31,6 +31,14 @@ flowchart TD
 `localStorage` is synchronous, browser-profile-specific, quota-limited, and not a synchronization protocol. It has no account identity, access-control boundary, multi-device conflict resolution, or server backup. The prototype's compressed image data URLs share the same storage budget as text records.
 
 The current single application component is an intentional prototype shortcut. Before cloud sync or AI work begins, separate the application into modules with explicit responsibilities.
+
+## Widget-like chapter surfaces
+
+The v0.2 web client treats each vision section as a content entity that can be presented in two ways: as a compact card in the vision grid, and as an expanded chapter surface when selected. Both presentations read the same section record; the expanded surface does not create a second copy of the content. Editing returns to the existing section editor, so there is one source of truth for the chapter.
+
+The current expanded surface is a responsive web overlay with CSS-driven entrance and artwork motion. It is not a native desktop or phone widget, does not run independently of the web app, and does not synchronize data between devices.
+
+For future native surfaces, keep the platform layer separate from the domain model. A shared widget descriptor can identify the entity, supported size, visual variant, refresh policy, and deep link. The web app can render that descriptor as a responsive card or expanded surface; iOS and macOS targets can render an appropriately constrained snapshot through WidgetKit. Native widgets should deep-link into the full app for editing rather than trying to reproduce the entire editor inside a widget extension. They should read from the same authenticated, user-scoped data source introduced with cloud sync.
 
 ## Proposed client boundaries
 

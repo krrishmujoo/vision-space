@@ -99,9 +99,39 @@ function Modal({ title, onClose, children }) {
   );
 }
 
+function ChapterWidget({ section, onClose, onEdit }) {
+  return (
+    <div className="widget-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className={"chapter-widget " + (section.tone === "dark" ? "chapter-widget-dark" : "chapter-widget-light")} role="dialog" aria-modal="true" aria-labelledby="chapter-widget-title">
+        <div className="chapter-widget-topline">
+          <span className="eyebrow">VISION CHAPTER / {section.number || "—"}</span>
+          <button className="icon-btn" onClick={onClose} aria-label="Close chapter"><X size={18}/></button>
+        </div>
+        <div className="chapter-widget-content">
+          <div className="chapter-widget-art">
+            {section.image ? <img src={section.image} alt="" /> : <div className={"card-art card-art-" + section.id} aria-hidden="true"><span className="contour contour-a"/><span className="contour contour-b"/><span className="contour contour-c"/><span className="art-orbit"><OrbitMark size={70}/></span></div>}
+          </div>
+          <div className="chapter-widget-copy">
+            <span className="eyebrow">{section.category || "A PERSONAL DIRECTION"}</span>
+            <h2 id="chapter-widget-title">{section.title}</h2>
+            <p className="chapter-widget-subtitle">{section.subtitle}</p>
+            <p className="chapter-widget-body">{section.body}</p>
+            <div className="chapter-widget-actions">
+              <button className="button-primary" onClick={onEdit}><Settings2 size={15}/> Edit chapter</button>
+              <button className="button-quiet" onClick={onClose}>Back to overview</button>
+            </div>
+          </div>
+        </div>
+        <div className="chapter-widget-foot"><span>THE PERSONAL ATLAS</span><OrbitMark size={17}/></div>
+      </section>
+    </div>
+  );
+}
+
 function App() {
   const [state, setState] = useState(loadState);
   const [menuFor, setMenuFor] = useState(null);
+  const [activeWidget, setActiveWidget] = useState(null);
   const [modal, setModal] = useState(null);
   const [draft, setDraft] = useState({});
   const [quickAdd, setQuickAdd] = useState(false);
@@ -124,7 +154,7 @@ function App() {
 
   useEffect(() => {
     const close = (event) => {
-      if (event.key === "Escape") { setModal(null); setMenuFor(null); setQuickAdd(false); setCompanionOpen(false); }
+      if (event.key === "Escape") { setModal(null); setActiveWidget(null); setMenuFor(null); setQuickAdd(false); setCompanionOpen(false); }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
@@ -342,14 +372,14 @@ function App() {
 
             <section className="vision-grid">
               {activeSections.map((section, index) => (
-                <article key={section.id} className={`vision-card tone-${section.tone} ${index === 0 ? "feature-card" : ""}`} onContextMenu={(e) => { e.preventDefault(); setMenuFor(section.id); }}>
-                  <div className="card-topline"><span>{section.number} / {section.category.toUpperCase()}</span><button className="card-menu-btn" aria-label={`Options for ${section.title}`} onClick={() => setMenuFor(menuFor === section.id ? null : section.id)}><Ellipsis size={18}/></button></div>
+                <article key={section.id} className={"vision-card tone-" + section.tone + (index === 0 ? " feature-card" : "")} tabIndex={0} aria-label={"Open " + section.title + " chapter"} onClick={(event) => { if (!event.target.closest("button")) setActiveWidget(section); }} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) { event.preventDefault(); setActiveWidget(section); } }} onContextMenu={(e) => { e.preventDefault(); setMenuFor(section.id); }}>
+                  <div className="card-topline"><span>{section.number} / {section.category.toUpperCase()}</span><button className="card-menu-btn" aria-label={`Options for ${section.title}`} onClick={(event) => { event.stopPropagation(); setMenuFor(menuFor === section.id ? null : section.id); }}><Ellipsis size={18}/></button></div>
                   {section.image ? <div className="card-image" style={{ backgroundImage: `url("${section.image}")` }}/> : <div className={`card-art card-art-${section.id}`} aria-hidden="true"><span className="contour contour-a"/><span className="contour contour-b"/><span className="contour contour-c"/><span className="art-orbit"><OrbitMark size={52}/></span></div>}
                   <div className="card-copy">
                     <span className="card-kicker">{section.subtitle}</span>
                     <h3 onDoubleClick={() => editSection(section)} title="Double-click to edit">{section.title}</h3>
                     <p>{section.body}</p>
-                    <button className="card-open" onClick={() => editSection(section)}>Open & edit <ArrowRight size={14}/></button>
+                    <button className="card-open" onClick={(event) => { event.stopPropagation(); setActiveWidget(section); }}>Open chapter <ArrowRight size={14}/></button>
                   </div>
                   {menuFor === section.id && <div className="context-menu">
                     <button onClick={() => editSection(section)}><Settings2 size={14}/> Edit details</button>
@@ -403,6 +433,8 @@ function App() {
       <button className="floating-add" onClick={() => setQuickAdd(true)} aria-label="Add to personal space"><Plus size={21}/></button>
 
       {quickAdd && <div className="quick-add-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setQuickAdd(false)}><div className="quick-add-menu"><div className="quick-add-head"><span className="eyebrow">ADD TO YOUR SPACE</span><button className="icon-btn" onClick={() => setQuickAdd(false)}><X size={17}/></button></div><button onClick={() => { setQuickAdd(false); setDraft({ category: "Personal" }); setModal({ type: "new-goal" }); }}><Compass size={18}/><span><strong>A direction</strong><small>Add a goal or ambition</small></span></button><button onClick={() => { setQuickAdd(false); setDraft({ type: "Reflection" }); setModal({ type: "new-memory" }); }}><Archive size={18}/><span><strong>A memory</strong><small>Save a thought or milestone</small></span></button><button onClick={() => { setQuickAdd(false); const newSection = { id: cryptoId(), number: String(state.sections.length + 1).padStart(2,"0"), title: "New chapter", subtitle: "Give this space a direction.", body: "Add a few words about what matters here.", tone: "light", image: "", category: "New chapter" }; update({ sections: [...state.sections, newSection] }); editSection(newSection); }}><ImagePlus size={18}/><span><strong>A vision section</strong><small>Create a new visual chapter</small></span></button></div></div>}
+
+      {activeWidget && <ChapterWidget section={activeWidget} onClose={() => setActiveWidget(null)} onEdit={() => { const section = activeWidget; setActiveWidget(null); editSection(section); }} />}
 
       {modal?.type === "section" && <Modal title="Edit your vision" onClose={() => setModal(null)}><form onSubmit={saveSection} className="edit-form"><label>Section title<input value={draft.title || ""} onChange={e => setDraft({ ...draft, title: e.target.value })}/></label><label>Short statement<input value={draft.subtitle || ""} onChange={e => setDraft({ ...draft, subtitle: e.target.value })}/></label><label>Description<textarea rows="3" value={draft.body || ""} onChange={e => setDraft({ ...draft, body: e.target.value })}/></label><label>Category<input value={draft.category || ""} onChange={e => setDraft({ ...draft, category: e.target.value })}/></label><label className="file-picker"><ImagePlus size={16}/> {draft.image ? "Replace image" : "Add a personal image"}<input type="file" accept="image/*" onChange={handleImage}/></label>{draft.image && <button type="button" className="text-link" onClick={() => setDraft({ ...draft, image: "" })}>Remove image</button>}<div className="modal-actions"><button type="button" className="button-quiet" onClick={() => setModal(null)}>Cancel</button><button className="button-primary" type="submit"><Check size={16}/> Save changes</button></div></form></Modal>}
 

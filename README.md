@@ -4,7 +4,7 @@
 
 Vision Space is an open-source, customizable starting point for a personal vision application. It brings a visual vision board, an editable set of life directions, and a personal archive into one calm interface. The long-term product direction is to add an optional AI companion and user-authorized connections to personal information sources, without allowing automation to displace the user's own judgement.
 
-> **Project status: early prototype (v0.1).** The current build is a responsive, local-first frontend prototype. It does not yet include user accounts, cloud synchronization, an AI model, or Gmail, Google Calendar, Google Drive, or GitHub integrations. The roadmap describes intended work, not features that are already available.
+> **Project status: early prototype (v0.2).** The current build is a responsive, local-first frontend prototype with animated chapter cards and an expanded chapter surface. It does not yet include user accounts, cloud synchronization, an AI model, native iOS/macOS widgets, or Gmail, Google Calendar, Google Drive, or GitHub integrations. The roadmap describes intended work, not features that are already available.
 
 <p align="center">
   <img src="docs/assets/vision-space-concept.svg" alt="Vision Space visual identity: an abstract orbital form over a quiet editorial canvas" width="100%" />
@@ -71,21 +71,27 @@ The user decides what matters, which goals remain relevant, what counts as an ac
 
 ## What the prototype does today
 
-The v0.1 prototype is deliberately small enough to understand and run locally.
+The v0.2 prototype is deliberately small enough to understand and run locally while testing the visual language and core interactions.
 
-| Area | Available in v0.1 | Current behavior |
+| Area | Available in v0.2 | Current behavior |
 |---|---|---|
-| Vision | Yes | Create, edit, and archive visual chapters; change section tone; add a personal image. |
+| Vision | Yes | Create, edit, and archive visual chapters; open a chapter in an animated expanded surface; change section tone; add a personal image. |
 | Journey | Yes | Add, edit, archive, and reorder directions; edit category, notes, and status. |
 | Archive | Yes | Save reflections and milestones; archive and restore items. |
 | Contextual editing | Yes | Edit content from its section or item rather than through a separate administration area. |
 | Responsive layout | Yes | Desktop sidebar and compact mobile navigation. |
-| Appearance | Yes | Light and dark application appearance, plus individual section tones. |
+| Appearance and motion | Yes | Light and dark application appearance, individual section tones, restrained card entrance/hover motion, ambient artwork movement, and reduced-motion support. |
 | Local persistence | Yes | Automatically saves application state in the current browser's `localStorage`. |
 | Data portability | Yes | Export and import a JSON backup. Uploaded images are included as data URLs. |
-| PWA foundation | Partial | Web app manifest and service worker are included. Install behavior depends on browser and HTTPS support. |
+| PWA foundation | Partial | Web app manifest and service worker are included. Install behavior depends on browser and HTTPS support; native home-screen widgets are not included. |
 | AI companion | No | The companion panel is a placeholder; its save action creates a manual reflection. |
 | Multi-device sync | No | Browser storage is local to one browser profile and origin. |
+
+### Chapter interactions and motion
+
+Vision chapters are interactive surfaces rather than static tiles. Selecting a chapter opens an expanded, editorial view with its own artwork, context, and direct route into editing. Card lift, staggered entrance, orbital artwork movement, and the expanded view transition use CSS so the interaction remains lightweight. The interface honors `prefers-reduced-motion` and reduces nonessential movement when a user has requested it.
+
+This is a web/PWA interaction model, not a native widget implementation. The expanded chapter surface is the first reusable interaction pattern; future iOS and macOS home-screen widgets will need platform-specific WidgetKit targets and a shared, authenticated data source.
 
 ### Why start local-first?
 
@@ -311,17 +317,18 @@ The roadmap is intentionally staged. Each layer should be reliable before the ne
 | Phase | Focus | Exit condition |
 |---|---|---|
 | 0.1 | Local-first visual prototype | Core editing, local persistence, import/export, responsive layout, and truthful feature boundaries are documented. |
-| 0.2 | Maintainable frontend foundation | Split domain logic and UI modules; add schema validation, error states, accessibility checks, and automated tests. |
-| 0.3 | Accounts and cloud sync | Authentication, user-scoped database access, image storage, conflict handling, and cross-device tests work end-to-end. |
-| 0.4 | Companion foundation | Server-side AI calls, explicit conversation context, inspectable memory, user review queue, and deletion controls are implemented. |
-| 0.5 | Optional connected sources | OAuth integrations are separately opt-in, least-privilege, revocable, and provenance-aware. |
+| 0.2 | Expressive interaction layer | Chapter expansion, restrained motion, light/dark art direction, responsive interaction, and reduced-motion support are implemented. |
+| 0.3 | Maintainable frontend foundation | Split domain logic and UI modules; add schema validation, error states, accessibility checks, and automated tests. |
+| 0.4 | Accounts and cloud sync | Authentication, user-scoped database access, image storage, conflict handling, and cross-device tests work end-to-end. |
+| 0.5 | Companion foundation | Server-side AI calls, explicit conversation context, inspectable memory, user review queue, and deletion controls are implemented. |
+| 0.6 | Optional connected sources and native widgets | OAuth integrations are opt-in and revocable; platform-specific widget targets consume the same user-authorized data model. |
 | 1.0 | Stable public release | Deployment, migrations, backups, monitoring, accessibility, security review, documentation, and release checks are complete. |
 
 More detailed acceptance criteria live in [ROADMAP.md](docs/ROADMAP.md).
 
 ## Testing and quality checks
 
-The v0.1 prototype does not yet include an automated unit or end-to-end test suite. Before publishing changes, run the production build and complete the manual checks in [TESTING.md](docs/TESTING.md). This is an explicit current limitation, not a claim that the application has already passed a comprehensive test suite.
+The v0.2 prototype does not yet include an automated unit or end-to-end test suite. Before publishing changes, run the production build and complete the manual checks in [TESTING.md](docs/TESTING.md). This is an explicit current limitation, not a claim that the application has already passed a comprehensive test suite.
 
 ```bash
 npm run build

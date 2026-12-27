@@ -275,3 +275,156 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .companion-panel { width: 100%; }
   .modal { padding: 20px; }
 }
+
+/* v0.2 — expressive chapter interactions and reduced-motion-safe ambient movement */
+.page-vision { animation: page-arrive 520ms cubic-bezier(.2,.75,.25,1) both; }
+.hero-art-wrap { animation: hero-drift 17s ease-in-out infinite; transform-origin: 52% 48%; }
+.vision-card {
+  cursor: pointer;
+  transform: translateZ(0);
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(.2,.75,.25,1), box-shadow 420ms ease, filter 420ms ease;
+  animation: card-arrive 680ms cubic-bezier(.2,.75,.25,1) both;
+}
+.vision-card:nth-child(2) { animation-delay: 70ms; }
+.vision-card:nth-child(3) { animation-delay: 130ms; }
+.vision-card:nth-child(4) { animation-delay: 190ms; }
+.vision-card:nth-child(5) { animation-delay: 250ms; }
+.vision-card:focus-visible { outline: 2px solid var(--copper); outline-offset: 4px; }
+.vision-card:active { transform: translateY(-2px) scale(.992); }
+.card-art { isolation: isolate; }
+.card-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 72% 24%, rgba(255,245,226,.26), transparent 32%), linear-gradient(135deg, transparent 35%, rgba(18,31,43,.12));
+  pointer-events: none;
+}
+.contour-a { animation: contour-float 13s ease-in-out infinite alternate; }
+.contour-b { animation: contour-float 16s ease-in-out infinite alternate-reverse; }
+.contour-c { animation: contour-float 19s ease-in-out infinite alternate; }
+.art-orbit { animation: orbit-breathe 8s ease-in-out infinite; }
+.card-open { transition: gap 220ms ease, opacity 220ms ease, transform 220ms ease; }
+.card-open:hover { transform: translateX(3px); }
+.floating-add { transition: transform 260ms cubic-bezier(.2,.75,.25,1), box-shadow 260ms ease; }
+.floating-add:hover { transform: translateY(-4px) rotate(7deg); box-shadow: 0 13px 30px #1b273238; }
+
+@keyframes page-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes card-arrive {
+  from { opacity: 0; transform: translateY(17px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hero-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-.5deg); }
+  50% { transform: translate3d(-9px, 8px, 0) rotate(.7deg); }
+}
+@keyframes contour-float {
+  from { translate: -1.5% -2%; }
+  to { translate: 2% 2.5%; }
+}
+@keyframes orbit-breathe {
+  0%, 100% { transform: rotate(-8deg) scale(.96); opacity: .72; }
+  50% { transform: rotate(8deg) scale(1.04); opacity: 1; }
+}
+
+.widget-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 4vw, 42px);
+  background: rgba(12, 19, 27, .52);
+  backdrop-filter: blur(13px) saturate(.85);
+  -webkit-backdrop-filter: blur(13px) saturate(.85);
+  animation: widget-backdrop-in 260ms ease both;
+}
+.chapter-widget {
+  width: min(920px, 100%);
+  max-height: min(86vh, 780px);
+  overflow: auto;
+  border-radius: 8px;
+  padding: clamp(20px, 4vw, 38px);
+  box-shadow: 0 32px 100px rgba(5, 12, 19, .34);
+  animation: widget-open 520ms cubic-bezier(.16,1,.3,1) both;
+}
+.chapter-widget-light { background: #f0eadf; color: #1d2a34; }
+.chapter-widget-dark { background: #172632; color: #f0eadf; }
+.chapter-widget-topline, .chapter-widget-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chapter-widget-topline { margin-bottom: clamp(18px, 3vw, 30px); }
+.chapter-widget-dark .eyebrow { color: #b9aa99; }
+.chapter-widget-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(24px, 4vw, 54px);
+  align-items: center;
+}
+.chapter-widget-art {
+  min-height: 320px;
+  height: min(48vh, 470px);
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, #d7c7b4, #8c5360 56%, #45677e);
+}
+.chapter-widget-art > img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+.chapter-widget-art .card-art { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+.chapter-widget-art .contour { width: 170%; }
+.chapter-widget-art .art-orbit { right: 13%; top: 13%; }
+.chapter-widget-copy { padding: 12px 0; }
+.chapter-widget-copy h2 {
+  font: 500 clamp(38px, 5vw, 66px)/1.02 var(--serif);
+  letter-spacing: -.055em;
+  margin: 17px 0 13px;
+}
+.chapter-widget-subtitle { font: italic 18px/1.5 var(--serif); opacity: .78; margin: 0 0 17px; }
+.chapter-widget-body { max-width: 420px; font-size: 13px; line-height: 1.85; opacity: .76; }
+.chapter-widget-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.chapter-widget-dark .button-primary { background: #d7b99a; color: #1a2935; }
+.chapter-widget-dark .button-primary:hover { background: #e6c9a9; }
+.chapter-widget-dark .button-quiet { border-color: #52616b; color: #e2d9cc; }
+.chapter-widget-dark .button-quiet:hover { background: #263844; }
+.chapter-widget-foot {
+  margin-top: 30px;
+  padding-top: 16px;
+  border-top: 1px solid currentColor;
+  opacity: .48;
+  font: 8px var(--mono);
+  letter-spacing: .13em;
+}
+@keyframes widget-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes widget-open {
+  from { opacity: 0; transform: translateY(22px) scale(.975); filter: blur(5px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vision-card:hover {
+    transform: translateY(-7px) rotateX(1deg) rotateY(-.45deg);
+    box-shadow: 0 20px 42px rgba(29, 39, 47, .13);
+    filter: saturate(1.06);
+  }
+  .app-shell.dark .vision-card:hover { box-shadow: 0 20px 42px rgba(0, 0, 0, .28); }
+}
+@media (max-width: 650px) {
+  .widget-backdrop { padding: 10px; place-items: end center; }
+  .chapter-widget { width: 100%; max-height: 90dvh; border-radius: 16px 16px 8px 8px; padding: 20px; }
+  .chapter-widget-content { grid-template-columns: 1fr; gap: 18px; }
+  .chapter-widget-art { height: 220px; min-height: 220px; }
+  .chapter-widget-copy h2 { font-size: 42px; margin-top: 10px; }
+  .chapter-widget-actions { margin-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
