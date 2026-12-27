@@ -4,7 +4,7 @@
 
 Vision Space is an open-source, customizable starting point for a personal vision application. It brings a visual vision board, an editable set of life directions, and a personal archive into one calm interface. The long-term product direction is to add an optional AI companion and user-authorized connections to personal information sources, without allowing automation to displace the user's own judgement.
 
-> **Project status: early prototype (v0.2).** The current build is a responsive, local-first frontend prototype with animated chapter cards and an expanded chapter surface. It does not yet include user accounts, cloud synchronization, an AI model, native iOS/macOS widgets, or Gmail, Google Calendar, Google Drive, or GitHub integrations. The roadmap describes intended work, not features that are already available.
+> **Project status: v0.3 foundation.** The current build includes a local IndexedDB media library, an optional Ollama-powered companion, and an optional manual Supabase workspace snapshot flow. Cloud snapshots require the owner to create a Supabase project, apply `supabase/schema.sql`, and configure local environment variables. Media binaries remain local in this release. The AI companion requires Ollama and a model installed on the same Mac. Continuous sync, cloud media, native widgets and connected-account ingestion are not implemented.
 
 <p align="center">
   <img src="docs/assets/vision-space-concept.svg" alt="Vision Space visual identity: an abstract orbital form over a quiet editorial canvas" width="100%" />
@@ -15,6 +15,9 @@ Vision Space is an open-source, customizable starting point for a personal visio
 - [Why Vision Space exists](#why-vision-space-exists)
 - [Product philosophy](#product-philosophy)
 - [What the prototype does today](#what-the-prototype-does-today)
+- [Local media studio](#local-media-studio)
+- [Optional Supabase workspace snapshots](#optional-supabase-workspace-snapshots)
+- [Local AI companion](#local-ai-companion)
 - [What it deliberately does not do yet](#what-it-deliberately-does-not-do-yet)
 - [Product architecture](#product-architecture)
 - [Data model and information flow](#data-model-and-information-flow)
@@ -80,7 +83,10 @@ The v0.2 prototype is deliberately small enough to understand and run locally wh
 | Archive | Yes | Save reflections and milestones; archive and restore items. |
 | Contextual editing | Yes | Edit content from its section or item rather than through a separate administration area. |
 | Responsive layout | Yes | Desktop sidebar and compact mobile navigation. |
-| Appearance and motion | Yes | Light and dark application appearance, individual section tones, restrained card entrance/hover motion, ambient artwork movement, and reduced-motion support. |
+| Appearance and motion | Yes | Light and dark appearance, individual section tones, restrained card entrance/hover motion, ambient artwork movement, and reduced-motion support. |
+| Media Studio | Yes | Import photos, videos, audio and PDFs into browser IndexedDB; preview/play supported media; edit titles, collections and captions. Files remain on this device. |
+| Local companion | Optional | A local Node bridge connects the app to Ollama on the same Mac. Qwen3 1.7B is the documented starting model. No hosted AI API is called. |
+| Cloud workspace snapshots | Optional | Sign up/sign in to a user-owned Supabase project and manually upload or restore one JSON workspace snapshot under RLS. This is not continuous background sync. |
 | Local persistence | Yes | Automatically saves application state in the current browser's `localStorage`. |
 | Data portability | Yes | Export and import a JSON backup. Uploaded images are included as data URLs. |
 | PWA foundation | Partial | Web app manifest and service worker are included. Install behavior depends on browser and HTTPS support; native home-screen widgets are not included. |
@@ -318,9 +324,9 @@ The roadmap is intentionally staged. Each layer should be reliable before the ne
 |---|---|---|
 | 0.1 | Local-first visual prototype | Core editing, local persistence, import/export, responsive layout, and truthful feature boundaries are documented. |
 | 0.2 | Expressive interaction layer | Chapter expansion, restrained motion, light/dark art direction, responsive interaction, and reduced-motion support are implemented. |
-| 0.3 | Maintainable frontend foundation | Split domain logic and UI modules; add schema validation, error states, accessibility checks, and automated tests. |
-| 0.4 | Accounts and cloud sync | Authentication, user-scoped database access, image storage, conflict handling, and cross-device tests work end-to-end. |
-| 0.5 | Companion foundation | Server-side AI calls, explicit conversation context, inspectable memory, user review queue, and deletion controls are implemented. |
+| 0.3 | Local media and intelligence foundation | IndexedDB media library, local Ollama bridge, optional manual Supabase snapshots, and documented privacy boundaries. |
+| 0.4 | Cloud media and conflict-aware sync | Optional object storage, per-user media metadata, conflict detection, and multi-device tests. |
+| 0.5 | Personal intelligence | Searchable memory, user-reviewed suggestions, richer local-model context and optional hosted-model adapters. |
 | 0.6 | Optional connected sources and native widgets | OAuth integrations are opt-in and revocable; platform-specific widget targets consume the same user-authorized data model. |
 | 1.0 | Stable public release | Deployment, migrations, backups, monitoring, accessibility, security review, documentation, and release checks are complete. |
 
@@ -328,7 +334,7 @@ More detailed acceptance criteria live in [ROADMAP.md](docs/ROADMAP.md).
 
 ## Testing and quality checks
 
-The v0.2 prototype does not yet include an automated unit or end-to-end test suite. Before publishing changes, run the production build and complete the manual checks in [TESTING.md](docs/TESTING.md). This is an explicit current limitation, not a claim that the application has already passed a comprehensive test suite.
+The v0.3 foundation does not yet include a complete automated unit or end-to-end test suite. Cloud authentication and RLS must be tested against a real Supabase project before personal cloud data is used. Before publishing changes, run the production build and complete the manual checks in [TESTING.md](docs/TESTING.md). This is an explicit current limitation, not a claim that the application has already passed a comprehensive test suite.
 
 ```bash
 npm run build
