@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Archive, ArrowDown, ArrowRight, ArrowUp, Check, Compass, Download,
+  Archive, ArrowDown, ArrowRight, ArrowUp, BookOpen, Check, Compass, Download, UserRound,
   Ellipsis, ImagePlus, Moon, Orbit, Plus, Search, Settings2, Sparkles,
   Sun, Upload, X, Trash2, Film, Cloud
 } from "lucide-react";
 import MediaStudio from "./components/MediaStudio.jsx";
 import CompanionPanel from "./components/CompanionPanel.jsx";
 import CloudSyncPanel from "./components/CloudSyncPanel.jsx";
+import KnowledgeStudio from "./components/KnowledgeStudio.jsx";
+import ProfileStudio from "./components/ProfileStudio.jsx";
+import { importEngine } from "./knowledge/importEngine.js";
+import { createEmptyProfile, normalizeProfile } from "./lib/profileSchema.js";
 
 const STORAGE_KEY = "vision-space-public-v01";
 
@@ -29,7 +33,8 @@ const seed = {
     { id: cryptoId(), title: "Invest in meaningful relationships", category: "People", note: "Give attention to the people, communities and relationships that matter.", status: "Direction" }
   ],
   memories: [],
-  archived: []
+  archived: [],
+  profile: createEmptyProfile()
 };
 
 function cryptoId() {
@@ -39,7 +44,7 @@ function cryptoId() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved?.version === 1) return { ...seed, ...saved };
+    if (saved?.version === 1) return { ...seed, ...saved, profile: normalizeProfile(saved.profile) };
   } catch {}
   return seed;
 }
@@ -162,6 +167,14 @@ function App() {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, []);
+
+  // Picks up any import that was cut short when the app was last closed.
+  useEffect(() => { importEngine.recover().catch(() => {}); }, []);
+
+  // Backups made before profiles existed must not erase the current one.
+  function restoreWorkspace(payload) {
+    setState((current) => ({ ...payload, profile: payload.profile ? normalizeProfile(payload.profile) : current.profile }));
+  }
 
   function showToast(message) {
     setToast(message);
@@ -303,7 +316,7 @@ function App() {
       try {
         const parsed = JSON.parse(reader.result);
         if (parsed?.version !== 1 || !Array.isArray(parsed.sections) || !Array.isArray(parsed.goals)) throw new Error();
-        setState(parsed);
+        restoreWorkspace(parsed);
         showToast("Backup restored.");
       } catch { showToast("That backup file isn't valid."); }
     };
@@ -335,6 +348,8 @@ function App() {
           <button className={activeTab === "journey" ? "nav-item active" : "nav-item"} onClick={() => update({ activeTab: "journey" })}><Orbit size={17}/> <span>Journey</span></button>
           <button className={activeTab === "archive" ? "nav-item active" : "nav-item"} onClick={() => update({ activeTab: "archive" })}><Archive size={17}/> <span>Archive</span></button>
           <button className={activeTab === "media" ? "nav-item active" : "nav-item"} onClick={() => update({ activeTab: "media" })}><Film size={17}/> <span>Media studio</span></button>
+          <button className={activeTab === "knowledge" ? "nav-item active" : "nav-item"} onClick={() => update({ activeTab: "knowledge" })}><BookOpen size={17}/> <span>Knowledge</span></button>
+          <button className={activeTab === "profile" ? "nav-item active" : "nav-item"} onClick={() => update({ activeTab: "profile" })}><UserRound size={17}/> <span>My profile</span></button>
         </nav>
         <div className="sidebar-bottom">
           <div className="orbit-note"><span className="orbit-note-mark"><OrbitMark size={20}/></span><p>Still becoming.<br/><em>Always in progress.</em></p></div>
@@ -415,6 +430,10 @@ function App() {
 
         {activeTab === "media" && <div className="page"><MediaStudio /></div>}
 
+        {activeTab === "knowledge" && <KnowledgeStudio notify={showToast} />}
+
+        {activeTab === "profile" && <ProfileStudio profile={state.profile} onSave={(profile) => update({ profile })} />}
+
         {activeTab === "archive" && (
           <div className="page">
             <div className="page-intro"><span className="eyebrow">A RECORD OF BECOMING</span><h1>The <em>archive.</em></h1><p>Small moments, meaningful milestones and things you don't want to lose.</p></div>
@@ -440,7 +459,7 @@ function App() {
 
       <button className="floating-add" onClick={() => setQuickAdd(true)} aria-label="Add to personal space"><Plus size={21}/></button>
 
-      {quickAdd && <div className="quick-add-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setQuickAdd(false)}><div className="quick-add-menu"><div className="quick-add-head"><span className="eyebrow">ADD TO YOUR SPACE</span><button className="icon-btn" onClick={() => setQuickAdd(false)}><X size={17}/></button></div><button onClick={() => { setQuickAdd(false); setDraft({ category: "Personal" }); setModal({ type: "new-goal" }); }}><Compass size={18}/><span><strong>A direction</strong><small>Add a goal or ambition</small></span></button><button onClick={() => { setQuickAdd(false); setDraft({ type: "Reflection" }); setModal({ type: "new-memory" }); }}><Archive size={18}/><span><strong>A memory</strong><small>Save a thought or milestone</small></span></button><button onClick={() => { setQuickAdd(false); const newSection = { id: cryptoId(), number: String(state.sections.length + 1).padStart(2,"0"), title: "New chapter", subtitle: "Give this space a direction.", body: "Add a few words about what matters here.", tone: "light", image: "", category: "New chapter" }; update({ sections: [...state.sections, newSection] }); editSection(newSection); }}><ImagePlus size={18}/><span><strong>A vision section</strong><small>Create a new visual chapter</small></span></button><button onClick={() => { setQuickAdd(false); update({ activeTab: "media" }); }}><Film size={18}/><span><strong>Photos, video or audio</strong><small>Add a file to your media library</small></span></button></div></div>}
+      {quickAdd && <div className="quick-add-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setQuickAdd(false)}><div className="quick-add-menu"><div className="quick-add-head"><span className="eyebrow">ADD TO YOUR SPACE</span><button className="icon-btn" onClick={() => setQuickAdd(false)}><X size={17}/></button></div><button onClick={() => { setQuickAdd(false); setDraft({ category: "Personal" }); setModal({ type: "new-goal" }); }}><Compass size={18}/><span><strong>A direction</strong><small>Add a goal or ambition</small></span></button><button onClick={() => { setQuickAdd(false); setDraft({ type: "Reflection" }); setModal({ type: "new-memory" }); }}><Archive size={18}/><span><strong>A memory</strong><small>Save a thought or milestone</small></span></button><button onClick={() => { setQuickAdd(false); const newSection = { id: cryptoId(), number: String(state.sections.length + 1).padStart(2,"0"), title: "New chapter", subtitle: "Give this space a direction.", body: "Add a few words about what matters here.", tone: "light", image: "", category: "New chapter" }; update({ sections: [...state.sections, newSection] }); editSection(newSection); }}><ImagePlus size={18}/><span><strong>A vision section</strong><small>Create a new visual chapter</small></span></button><button onClick={() => { setQuickAdd(false); update({ activeTab: "media" }); }}><Film size={18}/><span><strong>Photos, video or audio</strong><small>Add a file to your media library</small></span></button><button onClick={() => { setQuickAdd(false); update({ activeTab: "knowledge" }); }}><BookOpen size={18}/><span><strong>Knowledge from a PDF</strong><small>Turn a document into reviewed memories</small></span></button></div></div>}
 
       {activeWidget && <ChapterWidget section={activeWidget} onClose={() => setActiveWidget(null)} onEdit={() => { const section = activeWidget; setActiveWidget(null); editSection(section); }} />}
 
@@ -452,8 +471,8 @@ function App() {
 
       {modal?.type === "new-memory" && <Modal title="Keep this moment" onClose={() => setModal(null)}><form onSubmit={addMemory} className="edit-form"><label>What should you remember?<input autoFocus value={draft.title || ""} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="Give this memory a title"/></label><label>Your note<textarea rows="4" value={draft.body || ""} onChange={e => setDraft({ ...draft, body: e.target.value })} placeholder="Write a reflection, milestone or moment..."/></label><label>Type<select value={draft.type || "Reflection"} onChange={e => setDraft({ ...draft, type: e.target.value })}><option>Reflection</option><option>Achievement</option><option>Experience</option><option>Idea</option></select></label><div className="modal-actions"><button type="button" className="button-quiet" onClick={() => setModal(null)}>Cancel</button><button className="button-primary" type="submit"><Archive size={16}/> Save memory</button></div></form></Modal>}
 
-      {companionOpen && <div className="companion-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setCompanionOpen(false)}><aside className="companion-panel"><CompanionPanel onClose={() => setCompanionOpen(false)} context={{ sections: state.sections, goals: state.goals, memories: state.memories }} onSaveMemory={(title, body) => { update({ memories: [{ id: cryptoId(), title, body, createdAt: new Date().toISOString(), type: "Reflection" }, ...state.memories] }); showToast("Saved to your archive."); }}/></aside></div>}
-      {cloudOpen && <CloudSyncPanel workspace={state} onClose={() => setCloudOpen(false)} onRestore={(payload) => { setState(payload); setCloudOpen(false); showToast("Cloud workspace restored on this device."); }}/>}
+      {companionOpen && <div className="companion-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setCompanionOpen(false)}><aside className="companion-panel"><CompanionPanel onClose={() => setCompanionOpen(false)} workspace={{ profile: state.profile, sections: state.sections, goals: state.goals, reflections: state.memories }} onSaveMemory={(title, body) => { update({ memories: [{ id: cryptoId(), title, body, createdAt: new Date().toISOString(), type: "Reflection" }, ...state.memories] }); showToast("Saved to your archive."); }}/></aside></div>}
+      {cloudOpen && <CloudSyncPanel workspace={state} onClose={() => setCloudOpen(false)} onRestore={(payload) => { restoreWorkspace(payload); setCloudOpen(false); showToast("Cloud workspace restored on this device."); }}/>}
 
       <input ref={importRef} type="file" accept="application/json" hidden onChange={importBackup}/>
       {toast && <div className="toast" role="status">{toast}</div>}

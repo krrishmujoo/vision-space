@@ -1,34 +1,19 @@
-const DB_NAME = "vision-space-media";
-const DB_VERSION = 1;
-const STORE_NAME = "assets";
+import { requestToPromise, transact } from "./indexedDb.js";
 
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    if (!("indexedDB" in window)) return reject(new Error("This browser does not support local media storage."));
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
-        store.createIndex("createdAt", "createdAt");
-        store.createIndex("collection", "collection");
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("Could not open media storage."));
-  });
-}
+const STORE_NAME = "assets";
+const MEDIA_DATABASE = {
+  name: "vision-space-media",
+  migrations: [
+    (db) => {
+      const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      store.createIndex("createdAt", "createdAt");
+      store.createIndex("collection", "collection");
+    }
+  ]
+};
 
 function runTransaction(mode, operation) {
-  return openDatabase().then((db) => new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, mode);
-    let result;
-    try { result = operation(transaction.objectStore(STORE_NAME)); }
-    catch (error) { db.close(); reject(error); return; }
-    transaction.oncomplete = () => { db.close(); resolve(result?.result); };
-    transaction.onerror = () => { db.close(); reject(transaction.error || new Error("Media storage transaction failed.")); };
-    transaction.onabort = () => { db.close(); reject(transaction.error || new Error("Media storage transaction was cancelled.")); };
-  }));
+  return transact(MEDIA_DATABASE, STORE_NAME, mode, (stores) => requestToPromise(operation(stores[STORE_NAME])));
 }
 
 export function classifyMedia(file) {

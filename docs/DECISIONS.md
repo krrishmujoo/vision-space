@@ -71,3 +71,23 @@ This document records decisions that shape Vision Space. It is intentionally sho
 **Trade-off:** People can build proprietary or commercial derivatives without publishing their modifications or contributing them back.
 
 **Revisit when:** The project's goals change toward requiring derivative works to remain under reciprocal open-source terms. A different licence would need to be chosen before making that promise.
+
+## D-008: Only approved facts are knowledge
+
+**Decision:** The importer stores suggestions and approved memories separately, and the companion reads only the second.
+
+**Reasoning:** A small local model makes mistakes. Checking quotes in code removes unsupported claims, but only the person can confirm meaning. This applies D-006 to documents.
+
+**Trade-off:** Importing takes effort after the model finishes. Bulk approval reduces it, except for sensitive facts.
+
+**Revisit when:** Never remove user approval. The review screen can become faster.
+
+## D-009: Keyword retrieval before embeddings
+
+**Decision:** The companion finds records with local keyword ranking and category intent.
+
+**Reasoning:** It needs no second model, is instant for a personal knowledge base, and its results can be explained and tested.
+
+**Trade-off:** It can miss a record that shares neither words nor category with the question.
+
+**Revisit when:** Real questions regularly miss relevant memories. The retriever is a replaceable function.

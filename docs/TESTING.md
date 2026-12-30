@@ -2,7 +2,20 @@
 
 ## Current status
 
-v0.1 has no automated test suite yet. The checklist below is a manual smoke-test plan for the current prototype. Automated coverage is a Phase 0.2 deliverable.
+The knowledge importer, storage layer, local AI bridge and companion retrieval have automated tests. The older vision, journey and archive screens do not, and rely on the manual checklist below.
+
+| Command | What it covers |
+|---|---|
+| `npm test` | PDF extraction, empty, encrypted, damaged and oversized files, OCR failure and cancellation, chunking, output validation, grounding, duplicates, conflicts, review, IndexedDB, migrations, deletion, profile, retrieval and the bridge. |
+| `npm run test:e2e` | The whole journey in Chromium with real PDF.js, OCR, IndexedDB and bridge, and a scripted model. Also checks narrow screens and that nothing is sent off the device. Needs this copy's app and bridge ports free. |
+| `npm run test:isolation -- <path>` | Runs this checkout and another together in one browser profile. Checks that profile, reflections, media, documents, approved memories and chat in one never appear in the other, and that each bridge refuses the other app. Needs all four ports free. |
+| `npm run check:parity -- <path>` | That the shared importer files match another checkout. |
+
+Both suites use generated, synthetic documents. A scripted model cannot show how well a real one extracts facts, so also check by hand after changing the prompt, the chunk size or the default model:
+
+- [ ] With Ollama running, import a synthetic multi-page CV and compare the facts with the text.
+- [ ] Confirm a sentence beginning "I hope to" is filed under goals.
+- [ ] Approve a few facts and ask the companion about one approved and one rejected fact.
 
 ## Manual smoke checks
 

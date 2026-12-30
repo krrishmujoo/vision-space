@@ -1,21 +1,39 @@
 {
   "name": "vision-space",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
+    "vendor": "node --env-file-if-exists=.env.local scripts/sync-vendor.mjs",
+    "predev": "npm run vendor",
     "dev": "vite --host 0.0.0.0",
+    "prebuild": "npm run vendor",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "ai:server": "node server/local-ai.mjs"
+    "ai:server": "node --env-file-if-exists=.env.local server/local-ai.mjs",
+    "test": "vitest run",
+    "pretest:e2e": "npm run vendor",
+    "test:e2e": "node tests/e2e/importer.e2e.mjs && node tests/e2e/companion-scroll.e2e.mjs",
+    "test:isolation": "node tests/e2e/isolation.e2e.mjs",
+    "check:parity": "node scripts/check-parity.mjs",
+    "test:scroll": "node tests/e2e/companion-scroll.e2e.mjs"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "lucide-react": "^0.468.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.0.5"
+    "fake-indexeddb": "^6.2.9",
+    "playwright": "1.63.0",
+    "vite": "^6.0.5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }
