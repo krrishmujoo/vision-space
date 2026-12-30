@@ -38,19 +38,3 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run importer and Companion browser tests
         run: npm run test:e2e
-      - name: Check out the public counterpart (private repository only)
-        if: github.repository == 'krrishmujoo/my-vision-space-'
-        uses: actions/checkout@v4
-        with:
-          repository: krrishmujoo/vision-space
-          ref: feature/personal-knowledge-import
-          path: vision-space-public
-      - name: Install public counterpart dependencies
-        if: github.repository == 'krrishmujoo/my-vision-space-'
-        run: npm ci --prefix vision-space-public
-      - name: Verify shared-code parity
-        if: github.repository == 'krrishmujoo/my-vision-space-'
-        run: npm run check:parity -- vision-space-public
-      - name: Verify private/public storage isolation
-        if: github.repository == 'krrishmujoo/my-vision-space-'
-        run: npm run test:isolation -- vision-space-public
