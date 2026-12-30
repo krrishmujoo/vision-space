@@ -13,9 +13,10 @@
     "ai:server": "node --env-file-if-exists=.env.local server/local-ai.mjs",
     "test": "vitest run",
     "pretest:e2e": "npm run vendor",
-    "test:e2e": "node tests/e2e/importer.e2e.mjs",
+    "test:e2e": "node tests/e2e/importer.e2e.mjs && node tests/e2e/companion-scroll.e2e.mjs",
     "test:isolation": "node tests/e2e/isolation.e2e.mjs",
-    "check:parity": "node scripts/check-parity.mjs"
+    "check:parity": "node scripts/check-parity.mjs",
+    "test:scroll": "node tests/e2e/companion-scroll.e2e.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
