@@ -7,7 +7,7 @@ The knowledge importer, storage layer, local AI bridge and companion retrieval h
 | Command | What it covers |
 |---|---|
 | `npm test` | PDF extraction, empty, encrypted, damaged and oversized files, OCR failure and cancellation, chunking, output validation, grounding, duplicates, conflicts, review, IndexedDB, migrations, deletion, profile, retrieval and the bridge. |
-| `npm run test:e2e` | The whole journey in Chromium with real PDF.js, OCR, IndexedDB and bridge, and a scripted model. Also checks narrow screens and that nothing is sent off the device. Needs this copy's app and bridge ports free. |
+| `npm run test:e2e` | The importer journey plus a Companion scrolling regression in Chromium. Covers real PDF.js, OCR, IndexedDB, the local bridge, long chat histories, desktop/mobile drawer scrolling and offline processing. Uses a scripted model. Needs this copy's app and bridge ports free. |
 | `npm run test:isolation -- <path>` | Runs this checkout and another together in one browser profile. Checks that profile, reflections, media, documents, approved memories and chat in one never appear in the other, and that each bridge refuses the other app. Needs all four ports free. |
 | `npm run check:parity -- <path>` | That the shared importer files match another checkout. |
 
@@ -80,3 +80,8 @@ Prioritize domain behavior over snapshot-heavy UI tests:
 6. Responsive smoke tests for primary navigation and editing.
 
 For the cloud phase, add integration tests for row-level security, cross-user isolation, sync conflicts, revoked sessions, and file access policies.
+
+
+## Continuous integration
+
+GitHub Actions runs unit tests, a production build, the importer browser suite and the Companion scrolling suite on pushes to `main` and `feature/personal-knowledge-import`, and on pull requests targeting `main`. The private repository additionally checks shared-file parity and runs the two-checkout storage/bridge isolation test against the public repository. These checks do not merge branches or publish a deployment.
